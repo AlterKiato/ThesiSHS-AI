@@ -1,6 +1,6 @@
 .shell { --sidebar-width: 0px; --sidebar-gap: 0px; --navigation-safe-left: 0px; --navigation-safe-top: 0px; --navigation-safe-bottom: 0px; --dashboard-layout-profile: browser; --dashboard-content-max-width: 1360px; --dashboard-content-padding: 12px; --bottom-navigation-height: 72px; min-height: 100dvh; padding-left: calc(var(--sidebar-width) + 2 * var(--sidebar-gap)); }
 /* Flat paper/midnight canvas follows the exported academic references. */
-.shell { background: var(--background); }
+.shell { background: var(--background); --navigation-safe-left: env(safe-area-inset-left, 0px); --navigation-safe-top: env(safe-area-inset-top, 0px); --navigation-safe-bottom: env(safe-area-inset-bottom, 0px); padding-top: var(--navigation-safe-top); padding-left: calc(var(--sidebar-width) + 2 * var(--sidebar-gap) + var(--navigation-safe-left)); padding-right: env(safe-area-inset-right, 0px); padding-bottom: var(--navigation-safe-bottom); }
 .sidebar { --surface: var(--sidebar-background); --brand: var(--sidebar-accent); --heading: var(--sidebar-text); --focus: var(--sidebar-focus); --border: var(--sidebar-border); --border-strong: var(--sidebar-border); position: fixed; inset: calc(var(--sidebar-gap) + var(--navigation-safe-top)) auto calc(var(--sidebar-gap) + var(--navigation-safe-bottom)) calc(var(--sidebar-gap) + var(--navigation-safe-left)); z-index: 20; display: none; flex-direction: column; width: var(--sidebar-width); padding: 16px 8px; border: 1px solid var(--border); border-radius: .75rem; background: var(--surface); color: var(--sidebar-text); }
 .sidebarHeader { display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 4px; margin-bottom: 12px; }
 .brand { display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 44px; font-weight: 700; color: var(--brand); }
@@ -41,7 +41,7 @@
 :global(body:has([data-floating-dock][data-tools="1"])) .shell[data-navigation-profile="mobile"]:not([data-messaging-route="true"]) .content > main { padding-bottom: calc(2rem + 64px); }
 :global(body:has([data-floating-dock][data-tools="2"])) .shell[data-navigation-profile="mobile"]:not([data-messaging-route="true"]) .content > main { padding-bottom: calc(2rem + 122px); }
 @media (min-width: 1024px) { .shell[data-messaging-route="true"]:not([data-navigation-profile="mobile"]) .content > main { height: calc(100dvh - var(--navigation-safe-top,0px)); padding: .85rem; } }
-.menuRow { position: sticky; top: 0; z-index: 35; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.menuRow { position: sticky; top: var(--navigation-safe-top); z-index: 35; display: flex; align-items: center; gap: 8px; min-height: 64px; padding: 6px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
 .mobileToggle { flex: 0 0 44px; justify-content: center; width: 44px; min-height: 44px; height: 44px; padding: 10px; border: 0; color: var(--brand); }
 .mobileToggle:hover:not(:disabled) { background: var(--surface-hover); color: var(--heading); }
 .menuBrand { display: flex; align-items: center; flex: 1; min-width: 0; --brand-identity-gap: 8px; --brand-mark-size: 28px; --brand-wordmark-size: 1rem; --brand-description-size: .625rem; --brand-description-margin: .125rem; --brand-description-wrap: nowrap; }
@@ -80,7 +80,7 @@
 .navigation nav a { position: relative; }
 
 /* UI-06B/UI-06F: shared inset presentation for verified Students, Admins and current Main Adviser. */
-.shell[data-shell-variant="student-inset"][data-overview="true"] { --dashboard-content-max-width: 1280px; }
+.shell[data-shell-variant="student-inset"] { --dashboard-content-max-width: 1280px; --dashboard-content-padding: 16px; }
 .railLabel { position: fixed; inset: auto; margin: 0; max-width: min(224px, calc(100vw - 112px)); padding: .5rem .75rem; border: 1px solid var(--border-strong); border-radius: 8px; background: var(--surface); color: var(--foreground); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 @media (max-width: 1023px) {
     .content > main { padding-top: .875rem; }
@@ -110,13 +110,13 @@
     }
     .shell:is([data-shell-variant="student-inset"], [data-shell-variant="admin-inset"], [data-shell-variant="main-inset"]):not([data-navigation-profile="mobile"]) .content > main { padding: var(--dashboard-content-padding); }
     .shell:is([data-shell-variant="student-inset"], [data-shell-variant="admin-inset"], [data-shell-variant="main-inset"]):not([data-navigation-profile="mobile"]) .sidebar {
-        --surface: var(--background);
+        --surface: var(--sidebar-background);
         inset: var(--navigation-safe-top) auto var(--navigation-safe-bottom) var(--navigation-safe-left);
         margin: 0;
         border: 0;
         border-radius: 0;
         box-shadow: none;
-        background: var(--background);
+        background: var(--sidebar-background);
     }
     .shell:is([data-shell-variant="student-inset"], [data-shell-variant="admin-inset"], [data-shell-variant="main-inset"]):not([data-navigation-profile="mobile"]) .sidebar .footer { border-top: 0; }
     .shell:is([data-shell-variant="student-inset"], [data-shell-variant="admin-inset"], [data-shell-variant="main-inset"]):not([data-navigation-profile="mobile"]) .sidebar .navigation a[aria-current="page"] { border-left: 1px solid transparent; padding-left: 10px; }
@@ -238,3 +238,29 @@
     .shell[data-desktop-navigation="navbar"][data-messaging-route="true"]:not([data-navigation-profile="mobile"]) .content { flex: 1; min-height: 0; }
     .shell[data-desktop-navigation="navbar"][data-messaging-route="true"][data-sidebar-mode]:not([data-navigation-profile="mobile"]) .content > main { height: 100%; padding: .85rem; }
 }
+
+/* Top spacing is independent of the wider desktop horizontal gutter. */
+.shell:is([data-shell-variant="student-inset"], [data-shell-variant="admin-inset"], [data-shell-variant="main-inset"]):not([data-messaging-route="true"]) .content > main { padding-top: 16px; }
+
+/* Preserve the existing Midnight Scholar inset rail. */
+:global(:root[data-theme="dark"]) .shell[data-shell-variant="student-inset"] .sidebar { --surface: var(--background); background: var(--background); }
+
+/* UI-POLISH.2B: one Student content boundary, including viewport-height Messages. */
+.shell[data-shell-variant="student-inset"] .content > main {
+    max-width: var(--dashboard-content-max-width);
+    padding-inline: var(--dashboard-content-padding);
+}
+.shell[data-shell-variant="student-inset"][data-messaging-route="true"] .content > main,
+.shell[data-shell-variant="student-inset"][data-messaging-route="true"]:not([data-navigation-profile="mobile"]) .content > main {
+    max-width: var(--dashboard-content-max-width);
+    padding: 16px var(--dashboard-content-padding);
+}
+@media (min-width: 1024px) {
+    .shell[data-shell-variant="student-inset"]:not([data-navigation-profile="mobile"]) { --dashboard-content-padding: 24px; }
+}
+@media (min-width: 1440px) {
+    .shell[data-shell-variant="student-inset"]:not([data-navigation-profile="mobile"]) { --dashboard-content-padding: 32px; }
+}
+
+/* Keep small Light navigation captions legible without changing Midnight Scholar. */
+:global(:root:not([data-theme="dark"])) .shell[data-shell-variant="student-inset"]:not([data-navigation-profile="mobile"]) .navGroupTitle { opacity: 1; }

@@ -1,16 +1,32 @@
 # ThesiSHS AI — Database and Migration Reference
 
-Updated: 2026-12-07. Migration 0037 is installed and independently verified on the pinned regular-local target; subsequent strict rollback sequence preservation failed as recorded below. Earlier Preview preparation remains offline evidence. Source history is not applied-state evidence.
+Updated: 2026-12-14. Migration 0038 is installed and independently verified on the pinned regular-local target under CAL.2B.2d. Earlier 0037 installation/rollback sequence history remains recorded below. Source history is not applied-state evidence.
+
+## CAL.2A source-only migration 0038 (2026-12-14)
+
+The source journal now has 39 entries through `0038_research_calendar_events`, adding one group-event table (44 total) plus immutable attribution trigger; no database was connected or migrated in CAL.2A. Existing installed-state records below remain historical 0037/38 evidence. [CAL.2A](CAL2A_RESEARCH_EVENTS.md) owns the exact SQL/ledger/artifact hashes, minimum grants and reviewable local plan. `node --require tsx/cjs scripts/prepare-calendar-migration.ts` is offline only. The local activation guard accepts the original exact 38 and additive exact 39 manifests with all existing environment/identity restrictions. Old Preview/Production operators refuse this appended source tree; do not repin or replay them as a 38->39 upgrade. CAL.2B execution requires a reviewed narrow operator, fresh identity/ledger/backup/grants/preservation and independent readback. No execution is authorized by this record.
 
 ## Current schema and recorded installation
 
-`db/schema/` and `db/migrations/meta/_journal.json` are schema/source authorities. Preserve all SQL history and Drizzle snapshots. The source journal has 38 entries through 0037; the independently verified regular-local ledger also has 38 entries through 0037. Installation used explicit owner authorization; the later rollback verification exception is retained below.
+CAL.2B.3 (2026-12-14): the Student Calendar/widget 42702 read-query limitation recorded below is resolved by explicit nested SQL aliases. Student/MRA/RA service and authenticated localhost reads PASS with existing scope restrictions and all 44 tables' row fingerprints preserved. [Read correction evidence](CAL2B3_STUDENT_CALENDAR_READS.md). No schema/privilege/migration operation occurred; installed state remains 0038/39 and event mutation testing remains deferred.
+
+CAL.2B.2d (2026-12-14): transaction-local public writer path corrected; fresh backup/receipt PASS; one authorized 0038 execution and independent exact 39-entry readback PASS. Expected new public schema/ACLs/trigger verified, table empty; all 43 predecessor tables/catalogue/ACLs/mixed ownership/public sequences preserved and ledger sequence 40->41. [Result](CAL2B2D_LOCAL_CALENDAR_RESULT.md) owns evidence. Direct table/Main Adviser reads PASS; Student Calendar/widget reads blocked by 42702 ambiguous id, requiring a separate read-query correction. No event mutation, activation, restore or hosted operation.
+
+CAL.2B.2c (2026-12-14): existing log confirms first Calendar CREATE TABLE/serial failed because writer search_path pg_catalog,public targeted pg_catalog. Diagnostic reporting now exposes sanitized stages/SQLSTATE; no migration retry or SQL/privilege change. [Diagnosis and recommended separately authorized transaction-local public writer path](CAL2B2C_CALENDAR_DIAGNOSIS.md). Existing independently confirmed installed state remains 0037/38; source 0038/39 remains unapplied.
+
+CAL.2B.2b (2026-12-14): exact live/archive ownership checks now preserve the historically reviewed upload-intent table/seven-index local-operator exception. Fresh private backup/receipt passed. One authorized 0038 execution failed; independent read-only comparison confirms unchanged exact 0037/38, no Calendar objects, all 43 predecessor tables/catalogue/ACLs/sequences preserved and ledger sequence still 40. No retry/repair/restore. [Result and unresolved operator-failure gate](CAL2B2B_LOCAL_CALENDAR_RESULT.md). Source remains 0038/39; new-table runtime readiness BLOCKED.
+
+CAL.2B.2 (2026-12-14): fresh authorized local inspection confirms exact 0037/38, OID 16387/cluster 7652422818440234372. Reviewed backup refused its expected postgres ownership inventory because `submission_upload_intents` is owned by `thesishs_local_operator`; live catalogue and archive agree. No 0038 execution/grant/repair occurred; independent readback confirms Calendar table/function absent. [Execution result](CAL2B2_LOCAL_CALENDAR_RESULT.md) owns archive evidence and unresolved gate. Source remains 0038/39; installed local state remains 0037/38.
+
+CAL.2B.1 (2026-12-14): [local Calendar operator handoff](CAL2B1_LOCAL_CALENDAR_OPERATOR.md) now prepares the narrow 38->39 transition, private backup and independent readback using existing local safeguards. Offline checks only; no connection or installed-state refresh. It retains the regular-local postgres exception and cannot establish hosted least privilege. Execution, target inspection and backup creation require separate CAL.2B.2 authorization. Existing hosted operators remain unchanged/refusing the appended tree.
+
+`db/schema/` and `db/migrations/meta/_journal.json` are schema/source authorities. Preserve all SQL history and Drizzle snapshots. The recorded predecessor source/regular-local installation has 38 entries through 0037; the CAL.2A overlay above adds source-only 0038 without changing this historical installed-state evidence. Installation used explicit owner authorization; the later rollback verification exception is retained below.
 
 | Target | Latest recorded state | Evidence |
 | --- | --- | --- |
-| Regular local development | 0037 / 38-entry ledger, installed and independently verified 2026-12-05; strict rollback sequence exception below | [RAE-01 checkpoint](CURRENT.md#rae-01-research-adviser-foundation-2026-12-05); earlier migration evidence retained |
-| Protected Preview | 0029 / 30 entries, owner-confirmed with runtime privileges | [Recorded Preview baseline](VERCEL_PREVIEW_BASELINE.md#current-progress-overlay-2026-11-30); not refreshed by this assignment |
-| Production | No new installation/readiness evidence established | Separate isolated-resource and release approval gates |
+| Regular local development | 0038 / 39-entry ledger, installed and independently verified 2026-12-14; prior rollback sequence history retained below | [CAL.2B.2d result](CAL2B2D_LOCAL_CALENDAR_RESULT.md) |
+| Protected Preview | Accepted PR6/PR7 installed 0037 / 38-entry state and runtime verification | [CURRENT](CURRENT.md) and [PR7 result](PR7_CONCURRENT_USER_RESULT.md); retained evidence, no new database inspection in PD1.2 |
+| Production | Owner confirms project not created (PD1.2, 2026-12-08); private manifest remains a reservation | [PD1.2 preparation](PD12_PRODUCTION_PREPARATION.md); identity/isolation/TLS/roles/Storage NOT VERIFIED, no initialization performed |
 
 Recent schema deltas: 0030 institutional Tracker templates/requirements/verification attempts; 0031 institutional announcements/targets and notification association; 0032 official group revision responses and Note reviewed-version/correction associations; 0033 nullable `research_papers.archived_at`. Tracker Excel/Draft-import refinements reuse the Tracker schema. Read the exact migration for a future operation, not this summary alone.
 

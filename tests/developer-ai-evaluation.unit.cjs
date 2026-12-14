@@ -18,6 +18,7 @@ function load(file, mocks = {}, globals = {}) {
         require(id) {
             if (Object.hasOwn(mocks, id)) return mocks[id];
             if (id === 'server-only') return {};
+            if (id === '@/lib/auth/ai-pilot-policy' || id === './ai-pilot-policy') return load('lib/auth/ai-pilot-policy.ts');
             if (/repositories|services|lib\/db|supabase|dotenv/.test(id)) throw Error('UNAPPROVED_DEPENDENCY');
             return require(id.startsWith('@/') ? path.resolve(id.slice(2)) : id);
         } }, { filename: file });
@@ -299,9 +300,9 @@ test('durable quota status uses bounded parameterized SQL, exposes only counters
     let row = { account_attempts: 1, global_attempts: 5, busy: false, wait_seconds: 34 };
     const repo = load('lib/repositories/ai-pilot-quota.repository.ts', { '@/lib/db': { db: { execute: async query => {
         const compiled = dialect.sqlToQuery(query); assert.ok(!/insert|update|delete/i.test(compiled.sql));
-        assert.match(compiled.sql, /released_at is null/); assert.match(compiled.sql, /120 seconds/);
+        assert.match(compiled.sql, /released_at is null/); assert.match(compiled.sql, /interval '1 millisecond'/);
         assert.match(compiled.sql, /day_start/); assert.match(compiled.sql, /24 hours/); assert.match(compiled.sql, /UTC/);
-        assert.deepEqual(compiled.params, [20,20]); return [row];
+        assert.deepEqual(compiled.params, [20,120000,20]); return [row];
     } } } });
     assert.deepEqual(clone(await repo.getPilotDailyUsage(20)), { remaining: 2, accountRemaining: 2, globalRemaining: 5, busy: false, waitSeconds: 34 });
     for (const bad of [{ ...row, account_attempts: '1' }, { ...row, global_attempts: -1 }, { ...row, busy: 'false' }, { ...row, wait_seconds: -1 }]) {

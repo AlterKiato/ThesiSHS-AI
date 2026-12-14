@@ -2,7 +2,7 @@ import "server-only";
 import { createHash } from "node:crypto";
 import { databaseConfiguration } from "@/lib/db/config";
 
-// Exact 0000-0037 manifest. Group announcement targeting does not
+// Exact 0000-0037 manifest; neither implies installation. Group announcement targeting does not
 // change template activation semantics. This remains development-only and opt-in.
 // This is separate from the historical RT-C 30/31-entry operator contracts.
 const LOCAL_LEDGER_SHA256 = "e2010d03e6b8526290407fee72e3927cbe7e982125cf627c984fb6910c3868af";

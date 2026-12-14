@@ -1,5 +1,7 @@
 # AI-DEMO - temporary synthetic demonstration activation
 
+**AI-CHAT extension (2026-12-12):** the Adviser interface now uses actual manually supplied inputs and temporary conversational context. It requires a separate operator-reviewed synthetic-chat approval with exact question/excerpt digests. The old fixed-fixture approval alone does not enable chat. [AI-CHAT](AI_CHAT.md) supersedes the Adviser interface/input description below and owns the December 13 activation procedure. Admin, institutional eligibility/consent and underlying protected Preview safeguards remain unchanged. This is a local source checkpoint, not hosted activation.
+
 Updated: 2026-12-08 (Asia/Manila). Local implementation ready for owner review; **hosted activation and actual Groq functionality NOT TESTED in this assignment**. December 9 demonstration / December 13 defense only through separately configured short windows. No commit, push, deployment, hosted configuration or provider call performed. PR1-PR7 remain accepted; PR7 closure HEAD is `44c0278a668dea2bbb7c0380c7d3da4366b4c04e`, accepted Preview source is `1d1d55faae4703a287bbbe710ace81fa2b07b652`. Neither baseline contains this uncommitted change.
 
 ## Existing architecture and smallest change

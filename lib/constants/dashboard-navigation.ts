@@ -1,6 +1,6 @@
 import { ROLE_IDS } from "@/lib/auth/roles";
 
-export type NavigationIcon = "home" | "document" | "group" | "book" | "bell" | "users" | "report" | "guide" | "menu" | "close" | "collapse" | "logout" | "settings" | "checklist" | "history" | "messages" | "eye" | "pencil" | "copy" | "archive" | "restore" | "refresh" | "chevron-down" | "chevron-up" | "minus" | "send" | "maximize" | "download" | "arrow-left" | "arrow-right" | "filter";
+export type NavigationIcon = "calendar" | "home" | "document" | "group" | "book" | "bell" | "users" | "report" | "guide" | "menu" | "close" | "collapse" | "logout" | "settings" | "checklist" | "history" | "messages" | "eye" | "pencil" | "copy" | "archive" | "restore" | "refresh" | "chevron-down" | "chevron-up" | "minus" | "send" | "maximize" | "download" | "arrow-left" | "arrow-right" | "filter";
 export type DashboardLink = { href: string; label: string; icon: NavigationIcon; exact?: boolean; bottomLabel?: string; bottomOrder?: number };
 export const EVALUATION_CRITERIA_HREF = "/dashboard/adviser/evaluation-criteria";
 
@@ -43,6 +43,7 @@ export function dashboardLinks(roleId: number): DashboardLink[] {
     switch (roleId) {
         case ROLE_IDS.STUDENT: return [home,
             { href: "/dashboard/student/tracker", label: "Research Tracker", icon: "checklist", exact: true },
+            { href: "/dashboard/student/calendar", label: "Research Calendar", icon: "calendar", exact: true },
             { href: "/dashboard/student/submissions", label: "My Research & Submissions", icon: "document", bottomLabel: "Submissions", bottomOrder: 1 },
             { href: "/dashboard/student/workspace", label: "Group Workspace", icon: "group", bottomLabel: "Workspace", bottomOrder: 2 },
             { href: "/dashboard/student/group", label: "My Group", icon: "users", exact: true },

@@ -11,14 +11,22 @@ export default function DownloadSubmissionButton({ submissionId }: { submissionI
     async function handleDownload() {
         setIsLoading(true);
         setMessage("");
+        const tab = window.open("about:blank", "_blank");
+        if (!tab) { setMessage("Allow a new tab to view the PDF, then try again."); setIsLoading(false); return; }
+        tab.opener = null;
+        const referrer = tab.document.createElement("meta");
+        referrer.name = "referrer"; referrer.content = "no-referrer"; tab.document.head.append(referrer);
+        tab.document.body.textContent = "Checking PDF access…";
         try {
             const url = await getSubmissionDownloadUrlAction(submissionId);
             if (!url) {
+                if (!tab.closed && tab.location.href === "about:blank") tab.close();
                 setMessage("The research document could not be accessed.");
                 return;
             }
-            window.location.assign(url);
+            if (!tab.closed && tab.location.href === "about:blank") tab.location.replace(url);
         } catch {
+            try { if (!tab.closed && tab.location.href === "about:blank") tab.close(); } catch { /* The user navigated the placeholder. */ }
             setMessage("The research document could not be accessed.");
         } finally {
             setIsLoading(false);

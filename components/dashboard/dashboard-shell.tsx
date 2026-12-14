@@ -139,7 +139,7 @@ export default function DashboardShell({ links: initialLinks, canViewAdviserRepo
     return <div className={styles.shell} data-shell-variant={student ? "student-inset" : admin ? "admin-inset" : mainAdviser ? "main-inset" : undefined} data-desktop-navigation={navbar ? "navbar" : undefined} data-wide-content={wideContent || undefined} data-overview={student && pathname === "/dashboard/student" || undefined} data-display-mode={displayMode} data-navigation-profile={profile} data-sidebar-mode={mode} data-messaging-route={messagesRoute}>
         <AutomaticPageRefresh />
         {navbar && profile !== "mobile" ? <DashboardDesktopNavbar links={links} mainAdviser={mainAdviser} /> : null}
-        <aside ref={sidebar} className={styles.sidebar} aria-label="Workspace sidebar" onMouseOver={event => showRailLabel(event.target)} onFocus={event => showRailLabel(event.target)}>
+        <aside ref={sidebar} className={`${styles.sidebar} academic-navigation`} aria-label="Workspace sidebar" onMouseOver={event => showRailLabel(event.target)} onFocus={event => showRailLabel(event.target)}>
             <div className={styles.sidebarHeader}>
                 <span className={styles.brand} aria-label={`ThesiSHS AI, ${portalLabel}`}><BrandIdentity subtitle={portalLabel} /></span>
                 <button className={styles.desktopToggle} type="button" aria-label={mode === "compact" ? "Expand sidebar" : "Collapse sidebar"} title={mode === "compact" ? "Expand sidebar" : "Collapse sidebar"}
@@ -153,7 +153,7 @@ export default function DashboardShell({ links: initialLinks, canViewAdviserRepo
             <AccountFooter />
         </aside>
         <div ref={content} tabIndex={-1} className={styles.content} id="workspace-content">
-            <div className={styles.menuRow}>
+            <div className={`${styles.menuRow} academic-navigation`}>
                 <button ref={menu} className={styles.mobileToggle} type="button" aria-label="Open navigation menu" title="Open navigation menu" aria-haspopup="dialog" aria-expanded={open} onClick={openDrawer}>
                     <NavigationIcon name="menu" />
                 </button>
@@ -168,7 +168,7 @@ export default function DashboardShell({ links: initialLinks, canViewAdviserRepo
         </div>
         {profile === "mobile" ? <DashboardBottomNavigation primary={primary} secondary={secondary} open={open} onMore={openDrawer} /> : null}
         {inset && <span ref={railLabel} popover="manual" aria-hidden="true" className={styles.railLabel} />}
-        <Sheet open={open} onOpenChange={setOpen} onCloseAutoFocus={event => {
+        <Sheet className="academic-navigation" open={open} onOpenChange={setOpen} onCloseAutoFocus={event => {
             event.preventDefault();
             const trigger = lastTrigger.current;
             const target = navigating.current ? content.current : trigger?.isConnected && trigger.getClientRects().length ? trigger

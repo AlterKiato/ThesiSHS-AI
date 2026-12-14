@@ -13,12 +13,14 @@ async function mutate(operation: "add" | "remove", groupId: number, userId: numb
     try {
         const result = await mutateAdviserGroupMember(operation, groupId, userId);
         if (result.success) {
-            revalidatePath("/dashboard/adviser/groups");
-            revalidatePath(`/dashboard/adviser/groups/${groupId}`);
-            revalidatePath("/dashboard/adviser");
+            try {
+                revalidatePath("/dashboard/adviser/groups");
+                revalidatePath(`/dashboard/adviser/groups/${groupId}`);
+                revalidatePath("/dashboard/adviser");
+            } catch { /* Membership is confirmed; the caller also refreshes. */ }
         }
         return { success: result.success, message: result.message };
-    } catch { return { success: false, message: "The membership change could not be confirmed. Reload to check the current members before retrying." }; }
+    } catch { return { success: false, uncertain: true, message: "The membership change could not be confirmed. Reload to check the current members before retrying." }; }
 }
 
 export async function addGroupMemberAction(groupId: number, userId: number) {

@@ -1,0 +1,19 @@
+﻿.summary { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1rem; }
+.summary > strong { font-size: 1.125rem; }
+.summary > time { color: var(--muted); font-size: .875rem; }
+.summary > div:last-child { margin-left: auto; }
+.summary > div:last-child p:empty { display: none; }
+.remarks { margin-block: 1rem; }
+.remarks h2 { font-size: .875rem; font-weight: 650; }
+.remarks p { max-width: 76ch; margin-top: .375rem; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--muted); font-size: .875rem; }
+.tabs { display: flex; flex-wrap: wrap; gap: .25rem; border-bottom: 1px solid var(--border); padding-bottom: .5rem; }
+.tabs button { min-height: 44px; padding: .5rem .875rem; border: 0; background: transparent; color: var(--foreground); font-size: .875rem; }
+.tabs button[aria-selected="true"] { color: var(--action); background: var(--notice); font-weight: 700; }
+.panel { min-width: 0; padding-top: 1rem; }
+.panel[hidden] { display: none; }
+.panel > h2 { font-size: 1.125rem; margin-bottom: .75rem; }
+.feedback { max-width: 85ch; margin-block: .75rem 1.25rem; }
+.feedback > p { margin-bottom: .75rem; color: var(--muted); font-size: .875rem; }
+.requirements { list-style: decimal; padding-left: 1.5rem; max-width: 85ch; }
+.requirements li { padding-left: .25rem; margin-block: .75rem; white-space: pre-wrap; overflow-wrap: anywhere; }
+@media(max-width: 640px) { .summary > div:last-child { margin-left: 0; } .tabs { gap: 0; } .tabs button { padding-inline: .5rem; font-size: .8125rem; } }

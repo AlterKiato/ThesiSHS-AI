@@ -9,6 +9,8 @@ import { setStudentAcademicAffiliationAction } from "@/lib/actions/academic-sect
 import { academicSectionLabel, type AcademicSectionChoice } from "./admin-academic-sections";
 import styles from "./admin-users.module.css";
 import shared from "./student-ui.module.css";
+import DirectorySortHeader from "./directory-sort-header";
+import { sortDirectory, type DirectorySort } from "@/lib/directory-sort";
 import NavigationIcon from "./navigation-icon";
 
 export type DirectoryUser = { id: number; firstName: string; lastName: string; email: string; roleId: number; isActive: boolean; createdAt: string; emailVerification: "Verified" | "Unverified" | "Not applicable";
@@ -24,6 +26,8 @@ export default function AdminUsers({ users, actorId, sections }: { users: Direct
     const [refreshing, startRefresh] = useTransition();
     const refresh = () => startRefresh(() => router.refresh());
     const [search, setSearch] = useState("");
+    const [sort, setSort] = useState<DirectorySort<"name" | "role" | "status" | "academic" | "email" | "institution"> | null>(null);
+    function changeSort(field: NonNullable<typeof sort>["field"], direction?: "asc" | "desc") { setSort(current => ({ field, direction: direction ?? (current?.field === field && current.direction === "asc" ? "desc" : "asc") })); resetPage(); }
     const [role, setRole] = useState("");
     const [status, setStatus] = useState("");
     const [institution, setInstitution] = useState("");
@@ -40,13 +44,22 @@ export default function AdminUsers({ users, actorId, sections }: { users: Direct
     const selected = modal && "id" in modal ? users.find(user => user.id === modal.id) : undefined;
     const academicOptions = users.filter(user => user.roleId === 3).flatMap(user => user.academicAffiliation ? [user.academicAffiliation] : []);
     const options = (field: "schoolYear" | "strand" | "section") => [...new Set(academicOptions.map(item => item[field]))].sort((a, b) => a.localeCompare(b));
-    const filtered = users.filter(user => (!role || user.roleId === Number(role)) && (!status || user.isActive === (status === "active")) &&
+    const filtered = sortDirectory(users.filter(user => (!role || user.roleId === Number(role)) && (!status || user.isActive === (status === "active")) &&
         (!institution || (user.roleId === 3 && (user.institutionConfirmedAt !== null) === (institution === "confirmed"))) &&
         (!affiliation || (user.roleId === 3 && Boolean(user.academicAffiliation) === (affiliation === "provided"))) &&
         (!schoolYear || (user.roleId === 3 && user.academicAffiliation?.schoolYear === schoolYear)) &&
         (!strand || (user.roleId === 3 && user.academicAffiliation?.strand === strand)) &&
         (!section || (user.roleId === 3 && user.academicAffiliation?.section === section)) &&
-        [name(user), user.email].some(value => normalize(value).includes(normalize(search))));
+        [name(user), user.email].some(value => normalize(value).includes(normalize(search)))), sort, (user, field) => {
+            switch (field) {
+                case "name": return name(user);
+                case "role": return roleName(user.roleId);
+                case "status": return user.isActive ? "Active" : "Inactive";
+                case "academic": return user.academicAffiliation ? [user.academicAffiliation.schoolYear, user.academicAffiliation.strand, user.academicAffiliation.section] : null;
+                case "email": return user.roleId === 3 ? user.emailVerification : null;
+                case "institution": return user.roleId === 3 ? user.institutionConfirmedAt ? "Confirmed" : "Unconfirmed" : null;
+            }
+        });
     const totalPages = filtered.length ? Math.ceil(filtered.length / pageSize) : 0;
     const currentPage = totalPages ? Math.min(page, totalPages) : 1;
     const rangeStart = filtered.length ? (currentPage - 1) * pageSize + 1 : 0;
@@ -89,7 +102,12 @@ export default function AdminUsers({ users, actorId, sections }: { users: Direct
             <p role="status" aria-atomic="true" className="form-help">{filtered.length ? `${rangeStart}-${rangeEnd} of ${filtered.length} users${filtered.length !== users.length ? ` (${users.length} total)` : ""}.` : `0 of ${users.length} users.`}</p>
             {!users.length ? <p className={styles.empty}>No registered users.</p> : !filtered.length ? <p className={styles.empty}>No users match your search and filters. Try another name or email, or clear the filters.</p> : <>
                 <table className={styles.accountTable}>
-                    <thead><tr><th scope="col">Account</th><th scope="col">Role / Status</th><th scope="col">Academic Information</th><th scope="col">Verification</th><th scope="col">Action</th></tr></thead>
+                    <thead><tr>
+                        <DirectorySortHeader label="Account" choices={[{ field: "name", label: "Account name" }]} sort={sort} onSort={changeSort} />
+                        <DirectorySortHeader label="Role / Status" choices={[{ field: "role", label: "Role" }, { field: "status", label: "Account status" }]} sort={sort} onSort={changeSort} />
+                        <DirectorySortHeader label="Academic Information" choices={[{ field: "academic", label: "Academic affiliation (year, strand, section)" }]} sort={sort} onSort={changeSort} />
+                        <DirectorySortHeader label="Verification" choices={[{ field: "email", label: "Email verification" }, { field: "institution", label: "Institutional confirmation" }]} sort={sort} onSort={changeSort} />
+                        <th scope="col">Action</th></tr></thead>
                     <tbody>{pagedUsers.map(user => {
                         const initials = `${user.firstName[0] ?? ""}${user.lastName[0] ?? ""}`.trim().toUpperCase() || "AU";
                         return <tr key={user.id}>

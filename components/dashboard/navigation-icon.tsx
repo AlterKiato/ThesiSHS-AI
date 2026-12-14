@@ -3,6 +3,7 @@ import type { NavigationIcon } from "@/lib/constants/dashboard-navigation";
 type IconName = NavigationIcon | "feedback" | "checklist" | "workspace" | "history" | "mail" | "announcement" | "bookmark" | "bookmark-check" | "chevron-left" | "chevron-right" | "search" | "save" | "plus" | "link" | "trash" | "expand";
 
 const paths: Record<IconName, string> = {
+    calendar: "M4 5h16v16H4Z M4 10h16 M8 3v4 M16 3v4 M8 14h2 M14 14h2 M8 18h2",
     trash: "M3 6h18 M9 6V3h6v3 M5 6l1 15h12l1-15 M10 10v7 M14 10v7",
     link: "M10 13a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-2 2 M14 11a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l2-2",
     save: "M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h12l4 4v12a2 2 0 0 1-2 2Z M7 3v6h10V3 M7 21v-8h10v8",

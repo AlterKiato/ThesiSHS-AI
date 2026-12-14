@@ -11,7 +11,7 @@ export default async function MyGroupPage() {
     const session = await requireRole([ROLE_IDS.STUDENT]);
     const groups = await studentWorkspaceRepository.groups(session.userId);
     const main = groups.length ? await readGroupMainAdviserName() : null;
-    return <main className="dashboard-page"><DashboardHeader title="My Group" email={session.email} description="View your research group, leadership and delegated permissions." />
+    return <main data-onboarding-page="/dashboard/student/group" className="dashboard-page"><DashboardHeader title="My Group" email={session.email} description="View your research group, leadership and delegated permissions." />
         {!groups.length ? <section className="dashboard-panel"><div className={illusStyles.decorativeRow}><div><h2>No assigned group</h2><p>The Main Adviser manages group assignment. Your group will appear here once assigned.</p></div><AcademicIllustration variant="archive-seal" className={illusStyles.decorativeSlot} /></div></section> : <>
             {groups.map(group => <GroupPermissions key={group.id} groupId={group.id} mainAdviser={main ?? "Not configured"} />)}
         </>}

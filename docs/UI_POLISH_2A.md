@@ -1,0 +1,39 @@
+# UI-POLISH.2A - local implementation handoff
+
+Updated: 2026-12-12 (Asia/Manila). Owner acceptance confirmed in the UI-POLISH.2C assignment; UI-POLISH.2B is ACCEPTED / CLOSED. Earlier unexecuted technical/device checks remain unexecuted. FINAL-QA and RELEASE remain on hold.
+
+## Implemented
+
+1. **Landing:** wider screenshot-led hero, tighter gutters/section spacing, two illustrated Student workflow descriptions and retained Student/Adviser/Admin/CASAP information. Three existing inspected synthetic Student PNGs replace landing stock photos, preserve their full frames and link to full-size views. The dedicated **Watch Student Walkthrough** section is the future native-video integration location; its working anchor currently leads to an explicit coming-soon message. No player, video generation or video service was added.
+2. **Tour:** all twelve existing steps now have canonical page destinations. Start/Next/Back use the existing router only when the pathname differs. The persistent Student dashboard layout retains the step/minimized state through transitions; completion/dismissal remains under the existing versioned account key. Destination markers prevent highlighting old/loading-page content. Available headings/project selectors/tabs/academic disclosure/notification controls are highlighted after rendering and scrolled into view once. Missing, hidden or unavailable tools retain explanatory fallback and unrestricted progression. Skip, Finish, Escape, keyboard focus, minimize/resume and System Guide replay remain. Cross-page movement respects the existing pending/dirty research and message-draft guard. No academic action or data creation is performed.
+3. **Spacing:** non-messaging inset layouts use 16px top padding independently of horizontal gutters; standard headings add no top padding. Heading/content separation is tighter. Light greeting panels retain 16px internal padding. Messaging viewport calculations, route width caps, mobile navigation and safe areas are retained.
+4. **Light theme:** existing semantic sidebar tokens and shared `academic-navigation`/`academic-feature` scopes provide slate navigation, muted-teal greeting/emphasis panels, pale text and gold/teal controls. Public header, authentication branding, Student rail, Adviser/Admin navbar, mobile bar/drawer/bottom navigation share this treatment. Ordinary content/forms, dialogs, menus outside navigation and status colors retain their root tokens. Navigation menus inherit readable scoped tokens. Dark navigation uses existing lighter brand artwork. Midnight Scholar values and Light/Dark/System persistence remain; DESIGN owns the palette and spacing direction.
+
+## Files changed in this assignment
+
+- Landing: `app/page.tsx`, `app/page.module.css`; `public/images/landing/student-{dashboard,workspace,submissions}.png`.
+- Theme/shared layout: `app/globals.css`, `app/(auth)/layout.tsx`, `components/brand-identity.module.css`; `components/dashboard/dashboard-{shell,header}.{tsx,module.css}`, `dashboard-desktop-navbar.tsx`, `dashboard-bottom-navigation.tsx`.
+- Tour: `components/dashboard/student-onboarding.{tsx,module.css}`, `lib/student-onboarding.ts`; presentation-only destination markers in `app/dashboard/student/{page,group/page,workspace/page,submissions/page,tracker/page,messages/page}.tsx`, `app/dashboard/{announcements,guide}/page.tsx`.
+- Checks: extended `tests/onboard-ux.browser.cjs`; added `tests/ui-polish2a.browser.cjs` using the existing esbuild/Playwright infrastructure.
+- Documentation: `DESIGN.md`, `docs/CURRENT.md`, `docs/INDEX.md`, `docs/ONBOARD_UX.md`, this handoff. Prior content/work in overlapping dirty files is retained.
+
+## Focused evidence
+
+- TypeScript and affected ESLint: PASS.
+- Isolated tour browser: **9 scenarios PASS**, including twelve-step forward/back destination checks, no push for consecutive same-page steps, refused dirty-draft navigation, group-less Academic Status fallback, account completion/replay, minimize, keyboard/dialog focus, storage denial, responsive/standalone profiles and existing other-role mobile restrictions.
+- Isolated presentation browser: **18 captures PASS** across desktop/mobile landing and authentication, Student/MRA/RA/Admin Light/Dark shells, compact Student heading and emulated standalone layout. Images loaded, no horizontal overflow, zero browser errors/blocked external requests. Real theme controls/store pass Light/Dark/System selection and System media resolution; the existing preference key is retained.
+- Computed representative text/icon/control contrast checks PASS. New palette examples: primary text/navigation 10.31:1, muted/navigation 8.32:1, link/active navigation 4.87:1, muted/emphasis 6.08:1, focus/emphasis 5.75:1 and navigation boundary/navigation 3.78:1. Existing root status palette unchanged; representative error feedback checked in both themes. This is not an exhaustive accessibility audit.
+- Mechanical detector: three warnings in unchanged pre-existing status accent borders in `app/globals.css`; no new finding. Anti-Slop was not activated and no unrelated status redesign followed.
+- Whitespace and unrelated-file preservation checks PASS; index empty and branch/HEAD unchanged. No commit, push, deployment, database/Storage connection, migration, provider request or dependency change.
+
+Browser checks render actual presentation/theme/tour components with doubled routing, identity, platform and reads. Tailwind preflight is placed in its actual base cascade layer. They do **not** establish authenticated Next transport, real server route timing/authorization, backend state, physical-device or installed-PWA acceptance. Those remain **NOT TESTED**. Auth screenshots use a small synthetic form; actual login/registration behavior was not exercised. Visual review sampled landing, auth and representative role screenshots; owner acceptance was subsequently confirmed in UI-POLISH.2C.
+
+## Screenshot provenance and review
+
+Source: existing `C:\Users\admin\Documents\ThesiSHS-Demo\DEMO-A-2026-12-09\capture-index.json`, Student desktop captures only. Copied PNG bytes were inspected for suitability; no recordings, credentials, session material, manifests or signed capabilities were copied. Dashboard comes from `2026-12-08T17-31-54-914Z`; workspace/projects and research/version history from `2026-12-08T17-16-47-584Z`. The public captions disclose fictional demonstration data and the capture date. These show the earlier interface; they do not claim to depict this new local theme/tour. Read-only capture limitations remain owned by [DEMO-A](DEMO_CAPTURE.md).
+
+Local evidence is ignored under `test-results/ui-polish2a/` and `test-results/onboard-ux/`. Review `landing-1440-Light.png`, `landing-390-Light.png`, `student-Light.png`, `mra-Light.png`, `ra-Light.png`, `admin-Light.png` and their Dark counterparts. Owner acceptance should check actual Student Next/Back across pages with/without a group, content targets when pages finish loading, theme menus/dialogs and physical mobile/PWA safe areas. No fixture creation or workflow submission is needed for the tour.
+
+## Reference choice
+
+Focused references: [Mantine AppShell](https://github.com/mantinedev/mantine/blob/master/packages/%40mantine/core/src/components/AppShell/AppShell.tsx) for separating navigation/content surfaces and spacing; [Radix NavigationMenu](https://github.com/radix-ui/primitives/blob/main/packages/react/navigation-menu/src/navigation-menu.tsx) for preserving native navigation semantics/focus while disclosures change. Used as comparisons, with no copied implementation or dependency; existing project shell, Radix dialog and installed Next `useRouter` guide supplied the implementation. Existing project identity and DESIGN take precedence. Impeccable was supplementary; hooks/Live Mode remain disabled.

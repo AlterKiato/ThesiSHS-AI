@@ -16,7 +16,7 @@ export const ACTIVITY_CATEGORIES = [
     { value: "other", label: "Other" },
 ] as const;
 export const ACTIVITY_ACTIONS = {
-    users: ["User Activated", "User Deactivated", "User Role Changed", "Main Adviser Designated", "Research Adviser Designated", "Research Adviser Designation Removed", "User Account Created",
+    users: ["Email Verified", "Student Email Verified", "Email Verification Completed", "Local Synthetic QA Email Verified", "User Activated", "User Deactivated", "User Role Changed", "Main Adviser Designated", "Research Adviser Designated", "Research Adviser Designation Removed", "User Account Created",
         "Google Account Linked", "Google Account Unlinked", "Google Sign-In",
         "Institutional Affiliation Confirmed", "Institutional Confirmation Revoked", "Activity Log Export Generated",
         "Academic Section Created", "Academic Section Labels Corrected", "Academic Section Correction Evidence",
@@ -63,6 +63,7 @@ export function activityHistoryHref(query: AdminActivityQuery, page = 1) {
 // Only reviewed, anchored metadata formats may leave the database as descriptions.
 // Free-form historical names, comments and unknown event payloads are deliberately withheld.
 export const ACTIVITY_DESCRIPTION_RULES = [
+    { actions: ["Local Synthetic QA Email Verified"], pattern: "^Owner-authorized (synthetic QA account |UI-POLISH[.]2F QA Student )[0-9]+; no (verification )?email sent[.]$" },
     { actions: ["Research Group Details Updated"], pattern: "^Group [0-9]+; display name updated[.]$" },
     { actions: ["Research Adviser Designated"], pattern: "^Position [12]; designation [0-9]+; Adviser [0-9]+[.]$" },
     { actions: ["Research Adviser Designation Removed"], pattern: "^Designation [0-9]+; Adviser [0-9]+; closed [0-9]+ group assignments[.]$" },
@@ -108,9 +109,34 @@ export function safeActivityDescription(action: string, description: unknown): s
 // Presentation only: validate the stored metadata before interpreting any identifiers.
 export function formatActivityDescription(action: string, description: unknown): string | null {
     const safe = safeActivityDescription(action, description);
-    if (safe === null) return null;
+    if (safe === null) {
+        // Event-specific fallbacks never expose unsupported/free-form payloads.
+        switch (action) {
+            case "Email Verified": case "Student Email Verified": case "Email Verification Completed":
+                return "Email verification was completed. Additional details are unavailable.";
+            case "Local Synthetic QA Email Verified":
+                return "Local synthetic QA email verification was recorded. Additional details are unavailable.";
+            case "User Account Created": return "A user account was created. Account details are unavailable.";
+            case "Student Academic Affiliation Changed": return "A Student academic affiliation change was recorded. Previous and new affiliation details are unavailable.";
+            case "Institutional Affiliation Confirmed": return "Institutional affiliation confirmation was recorded. Student details are unavailable.";
+            case "Institutional Confirmation Revoked": return "Institutional affiliation confirmation was revoked. Student details are unavailable.";
+            default: return null;
+        }
+    }
     const ids = safe.match(/[0-9]+/g) ?? [];
     switch (action) {
+        case "Local Synthetic QA Email Verified":
+            return `Email verification was completed for local QA Student #${safe.match(/(?:account |Student )([0-9]+);/)![1]} without sending email.`;
+        case "Student Academic Affiliation Changed": {
+            const match = safe.match(/^Student ([0-9]+); academic section (none|[0-9]+) -> (none|[0-9]+); source (self|admin|role-change)[.]$/)!;
+            const affiliation = (id: string) => id === "none" ? "no affiliation" : `academic section #${id}`;
+            const source = match[4] === "self" ? "Student update" : match[4] === "admin" ? "Admin update" : "account role change";
+            return `Student #${match[1]}: ${affiliation(match[2])} changed to ${affiliation(match[3])} (${source}).`;
+        }
+        case "Institutional Affiliation Confirmed":
+            return `Institutional affiliation was confirmed for Student #${ids[0]}.`;
+        case "Institutional Confirmation Revoked":
+            return `Institutional affiliation confirmation was revoked for Student #${ids[0]}.`;
         case "Research Group Leader Appointed":
             return `User #${ids[2]} was appointed leader of research group #${ids[0]} (membership #${ids[1]}).`;
         case "Research Group Leader Replaced":
@@ -135,9 +161,9 @@ export function formatActivityDescription(action: string, description: unknown):
         case "Research Group Member Removed":
             return `User #${ids[2]} was removed from research group #${ids[0]} (membership #${ids[1]}).`;
         case "User Account Created":
-            return `User account #${ids[0]} was created with the ${ROLE_NAMES[Number(ids[1])]} role (role ID ${ids[1]}).`;
+            return `User account #${ids[0]} was created with the ${ROLE_NAMES[Number(ids[1])]} role.`;
         case "User Role Changed":
-            return `User account #${ids[0]} was assigned the ${ROLE_NAMES[Number(ids[1])]} role (role ID ${ids[1]}).`;
+            return `User account #${ids[0]} was assigned the ${ROLE_NAMES[Number(ids[1])]} role.`;
         case "User Activated":
             return `User account #${ids[0]} was activated.`;
         case "User Deactivated":
@@ -154,3 +180,22 @@ export type AdminActivityRecord = {
 export type AdminActivityResult =
     { success: true; query: AdminActivityQuery; records: AdminActivityRecord[]; total: number; hasPrevious: boolean; hasNext: boolean }
     | { success: false; kind: "denied" | "invalid" | "unavailable"; message: string };
+
+/** Zoned instants use Manila; naive database timestamps retain their recorded wall clock.
+ * Existing timestamp-without-time-zone rows cannot establish a historical source timezone.
+ */
+export function formatActivityTimestamp(value: unknown): string {
+    const unavailable = "Timestamp unavailable";
+    if (typeof value !== "string") return unavailable;
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2}):(\d{2})(?:\.\d{1,6})?(Z|[+-]\d{2}:\d{2})?$/);
+    if (!match) return unavailable;
+    const [, y, m, d, h, minute, second, zone] = match;
+    const probe = new Date(`${y}-${m}-${d}T${h}:${minute}:${second}Z`);
+    if (!Number.isFinite(probe.getTime()) || probe.toISOString().slice(0, 19) !== `${y}-${m}-${d}T${h}:${minute}:${second}`) return unavailable;
+    if (!zone) return `${y}-${m}-${d} ${h}:${minute}:${second}`;
+    const instant = new Date(value.replace(" ", "T"));
+    if (!Number.isFinite(instant.getTime())) return unavailable;
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Manila", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).formatToParts(instant);
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find(item => item.type === type)!.value;
+    return `${part("year")}-${part("month")}-${part("day")} ${part("hour")}:${part("minute")}:${part("second")}`;
+}

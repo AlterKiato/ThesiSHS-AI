@@ -75,6 +75,11 @@
 .status { font-size: .8125rem; padding-top: .5rem; overflow-wrap: anywhere; }
 .status:empty { padding: 0; }
 .composer { flex-shrink: 0; padding: .65rem .75rem; border-top: 1px solid var(--border); }
+.composer { max-height: 50%; overflow-y: auto; }
+.composer summary { min-height: 44px; cursor: pointer; font-size: .8125rem; }
+.composer details label { display: block; }
+.composer details textarea { min-height: 5rem; }
+.answer > button { margin-top: .5rem; min-width: 44px; }
 .composer label { display: flex; align-items: baseline; justify-content: space-between; gap: .5rem; font-size: .8125rem; font-weight: 600; margin-bottom: .35rem; }
 .composer label span { font-size: .6875rem; font-weight: 400; color: var(--muted); }
 .composerInput { display: flex; align-items: flex-end; gap: .4rem; }

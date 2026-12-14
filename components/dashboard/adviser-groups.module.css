@@ -199,7 +199,7 @@
 @media (max-width: 640px) { :global([data-shell-variant="main-inset"]) .managementDialog { padding: 1rem; } }
 
 /* Targeted group-management and creation workspace. */
-.managementDialog.managementDialog { width: min(58rem, calc(100vw - 2rem)); max-width: 58rem; height: min(85dvh, 54rem); max-height: 85dvh; padding: 0; overflow: hidden; border-radius: var(--radius-dialog, 16px); }
+.managementDialog.managementDialog { width: min(72rem, calc(100vw - 2rem)); max-width: 72rem; height: min(92dvh, 58rem); max-height: calc(100dvh - 2rem); padding: 0; overflow: hidden; border-radius: var(--radius-dialog, 16px); }
 .managementDialog[open] { display: grid; grid-template-rows: auto auto minmax(0, 1fr) auto; }
 .managementHeader.managementHeader { margin: 0; padding: 1.25rem 1.5rem 1rem; align-items: start; border: 0; }
 .managementEyebrow { margin: 0 0 .25rem; color: var(--muted); font-size: .75rem; font-weight: 600; }
@@ -320,3 +320,25 @@
 .headerActions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
 .headerActions button { width: auto; padding: .5rem .875rem; font-size: .875rem; }
 @media (max-width: 720px) { .directoryHeading { flex-wrap: wrap; } }
+
+/* UI-POLISH.2F: bounded lists keep selection and confirmation in view. */
+.setupProgress { margin: .5rem 0 0; color: var(--muted); font-size: .8125rem; line-height: 1.6; }
+.setupNext { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem 1rem; padding-block: .5rem; font-size: .875rem; }
+.setupNext > p { flex: 1 1 20rem; }
+.confirmedMembers > summary { cursor: pointer; min-height: 44px; padding-block: .625rem; color: var(--heading); font-weight: 650; }
+.confirmedMembers > summary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.confirmedMembers > ul { max-height: 8rem; overflow: auto; }
+.assignmentPanels { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 1.5rem; min-height: 0; }
+.availablePanel, .selectedPanel { display: flex; flex-direction: column; gap: .75rem; min-width: 0; min-height: 0; }
+.selectedPanel { border-left: 1px solid var(--border-subtle); padding-left: 1.5rem; }
+.selectionHeading { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.managementBody .assignmentPanels .studentToolbar { grid-template-columns: minmax(0, 1fr) auto; }
+.assignmentPanels .studentToolbar > label { grid-column: 1 / -1; }
+.assignmentPanels .eligibleStudents, .pendingStudents { overflow-y: auto; max-height: clamp(10rem, 29dvh, 22rem); scrollbar-width: thin; scrollbar-color: var(--border-strong) transparent; }
+.pendingStudents { list-style: none; margin: 0; padding: 0; flex: 1; }
+.pendingStudents > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .625rem; align-items: center; padding-block: .75rem; border-bottom: 1px solid var(--border-subtle); }
+.managementBody .assignmentPanels .studentFilters { padding: .75rem; }
+@media (max-width: 800px) {
+    .assignmentPanels { grid-template-columns: minmax(0, 1fr); }
+    .selectedPanel { border-left: 0; border-top: 1px solid var(--border-subtle); padding: 1rem 0 0; }
+}

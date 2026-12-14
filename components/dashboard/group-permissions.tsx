@@ -67,7 +67,7 @@ export default function GroupPermissions({ groupId, mainAdviser, embedded = fals
             <Heading>{data.name}</Heading>
             <p className={styles.metadata}>{[data.strand, data.section, data.schoolYear].filter(Boolean).join(" · ")} · {data.members.length} members</p>
             <dl className={styles.summary}>
-                {!data.isMain && <><div><dt>Main Adviser</dt><dd>{mainAdviser ?? "Unavailable"}</dd></div><div><dt>Co-Adviser scope</dt><dd>Project-based <ContextHelp label="About Co-Adviser assignments">Assignments apply to specific research projects and reviews. This label does not indicate an assigned Co-Adviser.</ContextHelp></dd></div>
+                {!data.isMain && <><div><dt>Main Research Adviser</dt><dd>{mainAdviser ?? "Unavailable"}</dd></div><div><dt>Research Adviser</dt><dd>Group assignment <ContextHelp label="About Research Adviser assignments">Research Advisers review work only for their currently assigned groups. Ask your Main Research Adviser about your group&apos;s assignment.</ContextHelp></dd></div>
                     <div><dt>Role</dt><dd>{data.members.some(m => m.isSelf && m.isLeader) ? "Group Leader" : "Member"}</dd></div></>}
                 <div><dt>Mode</dt><dd>{legacy ? "Legacy" : "Leader-managed"} <ContextHelp label="About group mode">{legacy ? "Existing task and PDF workflows remain active. Stored delegations apply after explicit conversion." : "Task management and PDF submission require an eligible leader and the corresponding permission."}</ContextHelp></dd></div>
                 <div><dt>Group Leader</dt><dd>{leader?.name ?? "Not appointed"}</dd></div>

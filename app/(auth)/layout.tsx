@@ -9,7 +9,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
     return (
         <div className={styles.shell}>
             <div className={styles.frame}>
-                <aside className={styles.branding} aria-label="About ThesiSHS AI">
+                <aside className={`${styles.branding} academic-navigation`} aria-label="About ThesiSHS AI">
                     <div className={styles.backdrop} aria-hidden="true" />
                     <div className={styles.panelContent}>
                         <nav className={styles.navigation} aria-label="Authentication navigation">

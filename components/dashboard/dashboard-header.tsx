@@ -38,7 +38,7 @@ export default function DashboardHeader({ title, description, portalLabel }: {
                     ? "Student Dashboard"
                     : "Research Dashboard";
     return (
-        <header className={styles.header} data-variant={hero ? "hero" : "standard"}>
+        <header className={`${styles.header}${hero && roleId !== 3 ? " academic-feature" : ""}`} data-variant={hero ? "hero" : "standard"}>
             <div className={styles.details}>
                 {hero
                     ? <><p className={styles.label}>{heroLabel}</p><h1 className={styles.greeting}>{greeting}</h1></>

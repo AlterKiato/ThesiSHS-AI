@@ -16,13 +16,13 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
         readAnnouncements({ archived, search, page, ...(query.id !== undefined ? { id: Number(query.id) } : {}) }),
         getDashboardAccount(),
     ]);
-    if (account?.roleId === ROLE_IDS.STUDENT) return <main className="dashboard-page">
+    if (account?.roleId === ROLE_IDS.STUDENT) return <main data-onboarding-page="/dashboard/announcements" className="dashboard-page">
         <DashboardHeader title="Announcements" description="Institutional updates for your current role, academic affiliation and research group." />
         <StudentAnnouncements key={`${page}:${search}:${query.id ?? "all"}:${archived}`} records={result.success ? result.data.records : []}
             error={result.success ? undefined : result.message} hasMore={result.success && result.data.hasMore}
             search={search} page={page} direct={query.id !== undefined} />
     </main>;
-    if (account?.roleId === ROLE_IDS.ADVISER || account?.roleId === ROLE_IDS.ADMIN) return <main className="dashboard-page">
+    if (account?.roleId === ROLE_IDS.ADVISER || account?.roleId === ROLE_IDS.ADMIN) return <main data-onboarding-page="/dashboard/announcements" className="dashboard-page">
         <DashboardHeader title="Announcements" description={account.roleId === ROLE_IDS.ADMIN ? "Read, publish and manage institutional announcements." : result.success && result.data.groupOnly ? "Read updates and publish to your currently assigned research groups." : "Read updates and manage the announcements you publish."} />
         <StudentAnnouncements key={`${page}:${search}:${query.id ?? "all"}:${archived}`} records={result.success ? result.data.records : []}
             error={result.success ? undefined : result.message} hasMore={result.success && result.data.hasMore}
@@ -34,7 +34,7 @@ export default async function AnnouncementsPage({ searchParams }: { searchParams
             </div>}
             actions={result.success ? Object.fromEntries(result.data.records.filter(record => record.canManage).map(record => [record.id, <AnnouncementControls key={record.id} record={record} variant="adviser" />])) : undefined} />
     </main>;
-    return <main className="dashboard-page"><DashboardHeader title="Announcements" description="Institutional updates for your current role, academic affiliation and research group." />
+    return <main data-onboarding-page="/dashboard/announcements" className="dashboard-page"><DashboardHeader title="Announcements" description="Institutional updates for your current role, academic affiliation and research group." />
         {!result.success ? <p role="alert" className="form-message">{result.message}</p> : <>
             <div className={styles.toolbar}>
                 {result.data.canPublish ? <nav aria-label="Announcement views" className={styles.tabs}><Link href="/dashboard/announcements" aria-current={!archived ? "page" : undefined}>Active</Link><Link href="/dashboard/announcements?view=archived" aria-current={archived ? "page" : undefined}>Archived history</Link></nav> : <span />}

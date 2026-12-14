@@ -22,7 +22,7 @@ import {
  */
 export async function createResearchGroupAction(
     formData: FormData
-): Promise<{ success: boolean; message: string }> {
+): Promise<{ success: boolean; message: string; groupId?: number; uncertain?: boolean }> {
     // Resolve current Main authority independently of historical group attribution.
     const session = await requireActiveGroupAdviser();
     if (!session) return { success: false, message: "Current Main Research Adviser authority is required." };
@@ -44,13 +44,16 @@ export async function createResearchGroupAction(
     // Adviser's ID from the authenticated session.
     try {
         const result = await createResearchGroup(parsed.data, session.userId);
-        if (!result.success) return { success: false, message: "The research group could not be created." };
-        revalidatePath("/dashboard/adviser/groups");
-        revalidatePath("/dashboard/admin");
-        revalidatePath("/dashboard/adviser");
-        return { success: true, message: result.message };
+        if (!result.success) return { success: false, message: result.message };
+        // A refresh failure must not turn confirmed creation into a retryable failure.
+        try {
+            revalidatePath("/dashboard/adviser/groups");
+            revalidatePath("/dashboard/admin");
+            revalidatePath("/dashboard/adviser");
+        } catch { /* The directory provides an explicit refresh recovery. */ }
+        return { success: true, message: result.message, groupId: result.data?.id };
     } catch {
-        return { success: false, message: "Creation could not be confirmed. Reload and check your groups before retrying." };
+        return { success: false, uncertain: true, message: "Creation could not be confirmed. Reload and check your groups before retrying." };
     }
 }
 

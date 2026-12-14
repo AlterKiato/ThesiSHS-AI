@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState, useTransition } from "react";
 import { getStudentEvaluationAction } from "@/lib/actions/student-evaluation.action";
 import type { StudentEvaluationRequest, StudentEvaluationResult } from "@/lib/student-evaluation";
 import styles from "./student-ui.module.css";
+import StudentEvaluationContent from "./student-evaluation-content";
 import resultStyles from "./student-evaluation.module.css";
 
 export default function StudentEvaluationDialog({ request, onClose }: {
@@ -24,7 +25,6 @@ export default function StudentEvaluationDialog({ request, onClose }: {
         });
         return () => { active = false; dialog.close(); document.body.style.overflow = overflow; previous?.focus(); };
     }, [request]);
-    const evaluation = result?.success ? result.data : null;
     return <dialog ref={ref} className={`${styles.feedbackDialog} ${resultStyles.dialog}`} aria-labelledby={heading}
         onCancel={event => { event.preventDefault(); onClose(); }} onKeyDown={event => {
             if (event.key !== "Tab") return;
@@ -37,25 +37,7 @@ export default function StudentEvaluationDialog({ request, onClose }: {
         <div className={styles.dialogHeader}><h2 id={heading}>Official evaluation · {request.version}</h2>
             <button type="button" className={styles.toggle} onClick={onClose} aria-label="Close evaluation">Close</button></div>
         <div className={styles.feedbackScroll} tabIndex={0} aria-label="Official evaluation results" aria-busy={pending}>
-            {!result ? <p role="status">Loading evaluation…</p> : !result.success ? <p role="alert">{result.message}</p> : !evaluation ?
-                <p>No criteria-based evaluation for this review.</p> : <>
-                    <h3>{evaluation.templateName}</h3>
-                    <p>Template revision {evaluation.templateRevision} · Finalized <time dateTime={evaluation.finalizedAt}>{new Date(evaluation.finalizedAt).toLocaleString("en-PH", { timeZone: "Asia/Manila" })}</time></p>
-                    <p><strong>{evaluation.earned} / {evaluation.possible} points</strong></p>
-                    <p className="form-help">These points describe feedback for this version. They are not an automatic academic grade or decision.</p>
-                    <details><summary>Rating scale · {evaluation.scale.levels.length} points</summary>
-                        <ul>{evaluation.scale.levels.map(level => <li key={level.points}><strong>{level.points}: {level.label}</strong>{level.description && <p>{level.description}</p>}</li>)}</ul>
-                    </details>
-                    <ol className={resultStyles.criteria}>{evaluation.criteria.map((criterion, index) => {
-                        const level = evaluation.scale.levels.find(item => item.points === criterion.rating);
-                        return <li key={index}><h4>{criterion.name}</h4>{criterion.description && <p>{criterion.description}</p>}
-                            <p><strong>{criterion.na ? "N/A" : `${criterion.rating}: ${level?.label}`}</strong></p>
-                            {!criterion.na && level?.description && <p>{level.description}</p>}
-                            {criterion.na && <p><strong>N/A reason:</strong> {criterion.reason}</p>}
-                            {criterion.comment && <p><strong>Comment:</strong> {criterion.comment}</p>}
-                        </li>;
-                    })}</ol>
-                </>}
+            <StudentEvaluationContent result={result} />
         </div>
     </dialog>;
 }

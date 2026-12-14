@@ -2,11 +2,15 @@ import "server-only";
 import { randomUUID } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { db } from "@/lib/db";
-import type { PilotWindow } from "@/lib/validations/ai-pilot";
+import { pilotWindowSchema, syntheticConversationWindowSchema, type PilotWindow } from "@/lib/validations/ai-pilot";
+import { getAIPilotLimits, type AIPilotPolicy } from "@/lib/auth/ai-pilot-policy";
 
 // One shared transaction lock; never hold a DB connection while awaiting the provider.
 // No lease expiry: a crashed/frozen worker must not allow a second provider request.
-export async function reservePilotAttempt(userId: number, window?: PilotWindow): Promise<string | null> {
+export async function reservePilotAttempt(userId: number, window?: PilotWindow, policy: AIPilotPolicy = "pilot"): Promise<string | null> {
+    const limits = getAIPilotLimits(policy);
+    if (policy === "synthetic-conversation" ? !syntheticConversationWindowSchema.safeParse(window).success
+        : window !== undefined && !pilotWindowSchema.safeParse(window).success) return null;
     return db.transaction(async tx => {
         await tx.execute(sql`set local statement_timeout = '5000ms'`);
         const lock = await tx.execute(sql`select pg_try_advisory_xact_lock(84385, 1) as acquired`);
@@ -19,18 +23,18 @@ export async function reservePilotAttempt(userId: number, window?: PilotWindow):
             select ${id}::uuid, ${userId}, bounds.now from bounds
             where not exists (select 1 from ai_pilot_attempts where released_at is null)
               and (select count(*) from ai_pilot_attempts where attempted_at >= bounds.day_start
-                   and attempted_at < bounds.day_start + interval '24 hours') < 10
+                   and attempted_at < bounds.day_start + interval '24 hours') < ${limits.globalPerUTCDay}
               and (select count(*) from ai_pilot_attempts where user_id = ${userId}
-                   and attempted_at >= bounds.day_start and attempted_at < bounds.day_start + interval '24 hours') < 3
+                   and attempted_at >= bounds.day_start and attempted_at < bounds.day_start + interval '24 hours') < ${limits.perUserPerUTCDay}
               and not exists (select 1 from ai_pilot_attempts where user_id = ${userId}
-                   and attempted_at > bounds.now - interval '120 seconds')
+                   and attempted_at > bounds.now - (${limits.cooldownMs} * interval '1 millisecond'))
               ${window ? sql`and bounds.now >= ${window.startsAt.toISOString()}::timestamptz
                 and bounds.now < ${window.endsAt.toISOString()}::timestamptz
-                and (select count(*) from ai_pilot_attempts where attempted_at >= ${window.startsAt.toISOString()}::timestamptz
+                ${policy === "pilot" ? sql`and (select count(*) from ai_pilot_attempts where attempted_at >= ${window.startsAt.toISOString()}::timestamptz
                      and attempted_at < ${window.endsAt.toISOString()}::timestamptz) < 2
                 and not exists (select 1 from ai_pilot_attempts where attempted_at >= ${window.startsAt.toISOString()}::timestamptz
                      and attempted_at < ${window.endsAt.toISOString()}::timestamptz
-                     and attempted_at > bounds.now - interval '120 seconds')` : sql``}
+                     and attempted_at > bounds.now - interval '120 seconds')` : sql``}` : sql``}
             returning id`);
         return inserted[0]?.id === id ? id : null;
     }, { isolationLevel: "read committed" }); // Fresh snapshot after acquiring the shared lock; commit before provider.
@@ -46,7 +50,8 @@ export async function releasePilotAttempt(id: string): Promise<void> {
 }
 
 // Read-only status for the existing daily reservation policy. No new counters or persistence.
-export async function getPilotDailyUsage(accountId: number) {
+export async function getPilotDailyUsage(accountId: number, policy: AIPilotPolicy = "pilot") {
+    const limits = getAIPilotLimits(policy);
     if (!Number.isSafeInteger(accountId) || accountId <= 0) throw new Error("Quota unavailable");
     const rows = await db.execute(sql`
         with bounds as (select date_trunc('day', clock_timestamp() at time zone 'UTC') at time zone 'UTC' as day_start)
@@ -58,14 +63,14 @@ export async function getPilotDailyUsage(accountId: number) {
               and attempted_at < bounds.day_start + interval '24 hours') as global_attempts,
             exists(select 1 from ai_pilot_attempts where released_at is null) as busy,
             (select greatest(0, ceil(extract(epoch from
-                (max(attempted_at) + interval '120 seconds' - clock_timestamp()))))::int
+                (max(attempted_at) + (${limits.cooldownMs} * interval '1 millisecond') - clock_timestamp()))))::int
              from ai_pilot_attempts where user_id = ${accountId}) as wait_seconds`);
     const row = rows[0];
     if (!row || !Number.isInteger(row.account_attempts) || Number(row.account_attempts) < 0 ||
         !Number.isInteger(row.global_attempts) || Number(row.global_attempts) < 0 ||
         typeof row.busy !== "boolean" || !Number.isInteger(row.wait_seconds) || Number(row.wait_seconds) < 0)
         throw new Error("Quota unavailable");
-    const accountRemaining = Math.max(0, 3 - Number(row.account_attempts)), globalRemaining = Math.max(0, 10 - Number(row.global_attempts));
+    const accountRemaining = Math.max(0, limits.perUserPerUTCDay - Number(row.account_attempts)), globalRemaining = Math.max(0, limits.globalPerUTCDay - Number(row.global_attempts));
     return { remaining: Math.min(accountRemaining, globalRemaining), accountRemaining, globalRemaining,
         busy: row.busy, waitSeconds: Number(row.wait_seconds) };
 }

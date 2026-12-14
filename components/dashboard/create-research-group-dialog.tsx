@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createResearchGroupAction } from "@/lib/actions/research-group.action";
 import { createResearchGroupSchema } from "@/lib/validations/research-group";
 import ResearchDialog from "./research-dialog";
@@ -14,10 +14,13 @@ const fields = [
 ] as const;
 type Field = typeof fields[number]["key"];
 
-export default function CreateResearchGroupDialog({ onClose, onCreated }: { onClose: () => void; onCreated: () => void }) {
+export default function CreateResearchGroupDialog({ onClose, onCreated }: { onClose: () => void; onCreated: (groupId?: number) => void }) {
+    const createdId = useRef<number | undefined>(undefined);
+    const [blocked, setBlocked] = useState(false);
     const [errors, setErrors] = useState<Partial<Record<Field, string>>>({});
     return <ResearchDialog title="Create research group" className={styles.createDialog} submitLabel="+ Create group"
-        showCancel cancelFirst initialFocus="first" onClose={onClose} onSuccess={onCreated} action={async form => {
+        showCancel cancelFirst initialFocus="first" submitDisabled={blocked} onClose={onClose} onSuccess={() => onCreated(createdId.current)} action={async form => {
+            if (blocked) return { success: false, message: "Reload and check your groups before retrying." };
             const parsed = createResearchGroupSchema.safeParse(Object.fromEntries(fields.map(field => [field.key, form.get(field.key)])));
             if (!parsed.success) {
                 const next: Partial<Record<Field, string>> = {};
@@ -30,7 +33,15 @@ export default function CreateResearchGroupDialog({ onClose, onCreated }: { onCl
                 return { success: false, message: "" };
             }
             setErrors({});
-            return createResearchGroupAction(form);
+            try {
+                const result = await createResearchGroupAction(form);
+                createdId.current = result.groupId;
+                if (result.uncertain) setBlocked(true);
+                return result;
+            } catch {
+                setBlocked(true);
+                return { success: false, message: "Creation could not be confirmed. Reload and check your groups before retrying." };
+            }
         }}>
         <div className={styles.createFields}>
             <p className={styles.createDescription}>Create the group with its academic details, then add students and appoint a Group Leader from Manage Group.</p>

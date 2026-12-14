@@ -15,7 +15,7 @@ export default function DashboardBottomNavigation({ primary, secondary, open, on
 }) {
     const pathname = usePathname();
     const secondaryActive = secondary.some(link => isDashboardLinkActive(pathname, link));
-    return <nav className={styles.bottomNavigation} aria-label="Primary dashboard pages">
+    return <nav className={`${styles.bottomNavigation} academic-navigation`} aria-label="Primary dashboard pages">
         {primary.map(link => <Link key={link.href} href={link.href} prefetch={false} aria-label={link.label} title={link.label}
             aria-current={isDashboardLinkActive(pathname, link) ? "page" : undefined}>
             <NavigationIcon name={link.icon} /><span>{link.bottomLabel}</span>

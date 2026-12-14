@@ -13,7 +13,7 @@ export default function StudentAcademicStatus({ paperId }: { paperId: number }) 
             .catch(() => { if (!cancelled) setState({ paperId, data: null }); });
         return () => { cancelled = true; };
     }, [paperId]);
-    return <details className={styles.disclosure}>
+    return <details className={styles.disclosure} data-onboarding-target="academic-status">
         <summary>View academic status</summary>
         {state?.paperId !== paperId ? <p role="status" className="form-help">Loading academic status…</p>
             : state.data ? <AcademicStatusSummary data={state.data} /> : <p role="status" className="form-help">Academic status is unavailable. Reload to check current access and records.</p>}

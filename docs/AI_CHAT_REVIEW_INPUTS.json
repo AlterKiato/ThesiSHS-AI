@@ -1,0 +1,41 @@
+{
+  "status": "DRAFT - owner privacy review required before activation",
+  "note": "Invented text only. These are reviewed-input candidates, not an authorization or a provider response. Keep the excerpt unchanged for listed follow-ups.",
+  "pairs": [
+    {
+      "question": "How can I align a research question with a suitable method?",
+      "excerpt": "A fictional survey compared study-planning habits in two invented classes. Participants answered a short self-report questionnaire at one point in time. The draft claims that planning causes higher achievement, but no achievement records or experimental intervention were collected.",
+      "digest": "fdef15677c8f444ec7c8a053c736c470b198f589f9a2d1fe2f435b0781673071"
+    },
+    {
+      "question": "Improve the grammar and academic clarity of this excerpt.",
+      "excerpt": "A fictional survey compared study-planning habits in two invented classes. Participants answered a short self-report questionnaire at one point in time. The draft claims that planning causes higher achievement, but no achievement records or experimental intervention were collected.",
+      "digest": "a7b363085f3153444bfd0c126ec007dcdb15c8463fa7f52bb7601a2f8544f34c"
+    },
+    {
+      "question": "Summarize this excerpt and identify its limitations.",
+      "excerpt": "A fictional survey compared study-planning habits in two invented classes. Participants answered a short self-report questionnaire at one point in time. The draft claims that planning causes higher achievement, but no achievement records or experimental intervention were collected.",
+      "digest": "9c415c6433a3399ee80a9cb270cec742ee69b62baf9b80e21fa6dda1af0c7687"
+    },
+    {
+      "question": "Suggest constructive adviser feedback on this excerpt.",
+      "excerpt": "A fictional survey compared study-planning habits in two invented classes. Participants answered a short self-report questionnaire at one point in time. The draft claims that planning causes higher achievement, but no achievement records or experimental intervention were collected.",
+      "digest": "ccde8a7cd43bf9905c645b1c606b7ddcf5866df5da51936e1e04aa5658dc073c"
+    },
+    {
+      "question": "Explain why the causal claim is unsupported.",
+      "excerpt": "A fictional survey compared study-planning habits in two invented classes. Participants answered a short self-report questionnaire at one point in time. The draft claims that planning causes higher achievement, but no achievement records or experimental intervention were collected.",
+      "digest": "280c3003fde242a10dba0c077533d7e03c2060b0b8e214fef8b5a675ae8b17d8"
+    },
+    {
+      "question": "Suggest a clearer research question and explain how it aligns with the method.",
+      "excerpt": "A fictional survey compared study-planning habits in two invented classes. Participants answered a short self-report questionnaire at one point in time. The draft claims that planning causes higher achievement, but no achievement records or experimental intervention were collected.",
+      "digest": "5976428e94a6991152ec650c7f202f3338c018925ee5ebe22ed24a651d1db179"
+    },
+    {
+      "question": "How can I align a research question with a suitable method?",
+      "excerpt": "",
+      "digest": "f6dc246499e21ddc27cf1cfe5ff2dc6eeb0709f6f8a02376c63903c670a05905"
+    }
+  ]
+}

@@ -12,5 +12,6 @@ export default function Loading() {
     if (pathname === "/dashboard/student/workspace") return <DashboardSkeleton page="workspace" />;
     if (pathname === "/dashboard/student/group") return <DashboardSkeleton page="group" />;
     if (pathname === "/dashboard/student/messages") return <DashboardSkeleton page="messages" />;
+    if (pathname === "/dashboard/student/tracker") return <DashboardSkeleton page="tracker" />;
     return <main className="dashboard-page"><p role="status">Loading research information…</p></main>;
 }

@@ -9,7 +9,7 @@ export const maxDuration = 60;
 
 export default async function StudentSubmissionsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
     const workspace = await getStudentWorkspace();
-    if (!workspace) return <main className="dashboard-page"><h1>Research Submissions</h1><p role="alert">Your account access could not be verified.</p></main>;
+    if (!workspace) return <main data-onboarding-page="/dashboard/student/submissions" className="dashboard-page"><h1>Research Submissions</h1><p role="alert">Your account access could not be verified.</p></main>;
     const query = await searchParams;
     const active = await studentActiveProject(workspace.projects, query.project);
     const capabilities = Object.fromEntries(await Promise.all(workspace.groups.map(async group => {
@@ -18,8 +18,10 @@ export default async function StudentSubmissionsPage({ searchParams }: { searchP
             legacy: result.data.mode === "legacy", leaderPresent: result.data.leaderPresent, canSubmit: result.data.own.canSubmitPdfs, isLeader: result.data.own.isLeader,
         } : null];
     })));
-    return <main className="dashboard-page research-workspace">
+    const submitted = query.submitted === "1" && workspace.submissions.some(row =>
+        row.paperId === Number(active.target) && (query.submission === undefined || String(row.id) === query.submission));
+    return <main data-onboarding-page="/dashboard/student/submissions" className="dashboard-page research-workspace">
         <DashboardHeader title="Research Submissions" description="Manage your group’s research projects and follow each version’s review." />
-        <StudentResearch studentId={active.studentId} workspace={workspace} capabilities={capabilities} target={{ project: active.target, submission: query.submission, feedback: query.feedback }} />
+        <StudentResearch submissionNotice={submitted ? "Research submitted successfully." : ""} studentId={active.studentId} workspace={workspace} capabilities={capabilities} target={{ project: active.target, submission: query.submission, feedback: query.feedback }} />
     </main>;
 }

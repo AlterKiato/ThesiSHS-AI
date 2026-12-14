@@ -4,6 +4,7 @@ const nextConfig: NextConfig = {
   // PDFKit/fontkit load Node resources relative to their installed package files.
   serverExternalPackages: ["pdfkit"],
   outputFileTracingIncludes: {
+    "/api/pdf-engine/[...asset]": ["./node_modules/pdfjs-dist/LICENSE", "./node_modules/pdfjs-dist/build/pdf.worker.min.mjs", "./node_modules/pdfjs-dist/cmaps/**", "./node_modules/pdfjs-dist/iccs/**", "./node_modules/pdfjs-dist/standard_fonts/**", "./node_modules/pdfjs-dist/wasm/**"],
     "/api/admin/activity-logs/export": ["./node_modules/next/dist/compiled/@vercel/og/Geist-Regular.ttf"],
   },
   // Next.js can log Server Function arguments in development, including credentials.

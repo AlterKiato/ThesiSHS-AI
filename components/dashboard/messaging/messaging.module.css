@@ -160,3 +160,9 @@
     :global([data-shell-variant="main-inset"]) .page .bubble { max-width: min(75%, 36rem); }
     :global([data-shell-variant="main-inset"]) .page .composer { padding: .75rem 1rem; }
 }
+
+/* Student page only; floating conversations and Adviser layout stay unchanged. */
+.page[data-student="true"] { gap: 1rem; }
+.page[data-student="true"] > header { margin-bottom: 0; }
+.page[data-student="true"] .workspace { width: 100%; margin-inline: auto; }
+.page[data-student="true"] .studentHeading, .page[data-student="true"] .chatHeader { background: var(--surface-secondary); }

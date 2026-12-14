@@ -2,6 +2,10 @@
 
 Updated: 2026-12-07. PR4 tooling preparation through 0037 and PR5 isolated PostgreSQL verification are complete within their recorded limits; hosted execution remains NOT TESTED. This is an operating entry point, not authorization to connect, migrate, stage, commit, push, configure or deploy. Publication remains on hold for the owner's additional functional implementation and separate release authorization.
 
+## CAL.2A readiness overlay (2026-12-14)
+
+Scheduling source prepares migration 0038 (39 entries/44 tables), not its installation. Default unified Calendar and Activities-widget reads require `research_calendar_events`; a missing table produces availability feedback. Existing exact 0037 Preview upgrade/Production initialization helpers deliberately reject the appended tree. Do not use them as a latest-schema fallback or publish scheduling as runtime-ready. [CAL.2A](CAL2A_RESEARCH_EVENTS.md) owns exact hashes, minimum privileges and the separately gated 38->39 local procedure. No database/hosted execution or release occurred; CAL.2B, FINAL-QA and RELEASE remain unstarted/on hold.
+
 ## PR6-C publication overlay (2026-12-08)
 
 The owner authorizes selective consolidation, one normal `feature/development` push and protected Preview publication of accepted PR6-PWA.1/2/3 plus the prepared `.vercelignore`. Existing owner-reported core 12/12, Desktop PWA PASS and specialization 16/16 PASS are reused. [CURRENT](CURRENT.md) owns status and remaining PR7/Production responsibilities; historical migration preparation below is not a request to rerun infrastructure work.
@@ -71,6 +75,8 @@ PR6 still needs owner authorization and fresh Preview identity/ledger preflight 
 These are preparation requirements, not evidence of a current hosted outage. Final source/delta reconciliation and unverified hosted schema/grants/writer compatibility remain release gates before the corresponding operation; hosted activation remains separately disabled.
 
 ## Production
+
+**PD1.2 preparation overlay (2026-12-08):** owner confirms the isolated Production project has not been created; private profiles reserve it and authenticated Vercel inventory contains no Production-scoped variables. Target/isolation/TLS/private Storage remain unverified. Existing migration tools pin Preview and the Admin wrapper pins a historical 16-entry ledger; neither is a ready 0037/38 Production initializer. [PD1.2 procedure](PD12_PRODUCTION_PREPARATION.md) owns the required target/profile/tooling preparation, minimum grants/private bucket and future Admin approach. No migration, grant, resource/account creation or deployment is authorized by that plan. CURRENT records owner acceptance of PD1.1 and intentional deferral of Preview AI activation. The current synthetic AI path rejects Production and needs separate future authorization to change that boundary.
 
 Production is separately authorized and stable, not automatically the capstone demonstration environment. It requires isolated PostgreSQL/private Storage, controlled data/access, target/TLS/runtime-role verification, secrets/provider configuration and scoped release acceptance. Source Google/Gmail OTP compatibility does not establish configured/accepted Production operation. No merge, provider activation or Production initialization follows Preview acceptance automatically.
 

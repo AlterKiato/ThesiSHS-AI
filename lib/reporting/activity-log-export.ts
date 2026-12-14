@@ -1,7 +1,7 @@
 import "server-only";
 import path from "node:path";
 import { REPORT_TIMEZONE, reportGenerationLabel } from "./admin-report";
-import { ACTIVITY_CATEGORIES, formatActivityDescription, type AdminActivityRecord, type AdminActivityQuery } from "@/lib/validations/admin-activity";
+import { ACTIVITY_CATEGORIES, formatActivityDescription, formatActivityTimestamp, type AdminActivityRecord, type AdminActivityQuery } from "@/lib/validations/admin-activity";
 
 export type ActivityLogExportReport = {
     reportType: "activity-log"; title: string; generatedAt: string;
@@ -9,7 +9,7 @@ export type ActivityLogExportReport = {
 };
 const columns = ["Event", "Actor (current account)", "Actor user ID", "Description", "Recorded timestamp"];
 const notes = ["Actor names are current account information, not historical snapshots.",
-    "Recorded timestamps have no timezone; historical timezone interpretation is unverified. History is incomplete and some descriptions are withheld."];
+    "Zoned timestamps use Asia/Manila; timezone-free history stays as recorded (historical timezone unverified). Fractional seconds are omitted. History is incomplete and some descriptions are withheld."];
 function metadata(report: ActivityLogExportReport) {
     return [
         ["Generated", `${reportGenerationLabel(report.generatedAt)} (${REPORT_TIMEZONE})`],
@@ -20,7 +20,7 @@ function metadata(report: ActivityLogExportReport) {
 }
 function values(record: AdminActivityRecord) {
     return [record.action, record.actorName ?? "Account name unavailable", record.actorId,
-        formatActivityDescription(record.action, record.description) ?? "Description unavailable.", record.recordedAt];
+        formatActivityDescription(record.action, record.description) ?? "Description unavailable.", formatActivityTimestamp(record.recordedAt)];
 }
 
 export async function renderActivityLogXlsx(report: ActivityLogExportReport): Promise<Uint8Array> {

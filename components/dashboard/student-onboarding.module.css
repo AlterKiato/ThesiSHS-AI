@@ -1,0 +1,22 @@
+.overlay { position: fixed; inset: 0; z-index: 110; background: rgb(0 0 0 / 55%); }
+.welcome, .tour { color: var(--foreground); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-dialog); padding: 1.25rem; box-shadow: var(--workspace-shadow); overflow-y: auto; overscroll-behavior: contain; overflow-wrap: anywhere; }
+.welcome { position: fixed; z-index: 111; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(32rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); }
+.tour { position: fixed; z-index: 112; right: max(1rem, env(safe-area-inset-right, 0px)); bottom: calc(1rem + env(safe-area-inset-bottom, 0px)); width: min(26rem, calc(100% - 2rem)); max-height: min(32rem, 60dvh); }
+.welcome h2, .tour h2 { color: var(--heading); font-family: var(--font-editorial); font-size: 1.375rem; margin: 0 0 .75rem; line-height: 1.35; }
+.welcome p, .tour p { margin: 0 0 1rem; line-height: 1.6; }
+.tour .progress { font-size: .8125rem; color: var(--muted); margin-bottom: .5rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: .5rem; }
+.actions button { display: inline-flex; align-items: center; justify-content: center; min-width: 44px; min-height: 44px; padding: .5rem .875rem; border-radius: var(--radius-control); border: 1px solid var(--border-strong); color: var(--foreground); background: var(--surface); font-size: .875rem; font-weight: 650; }
+.actions button:last-child { background: var(--action); color: var(--on-action); border-color: var(--action); }
+.actions button:hover:not(:disabled) { filter: brightness(.94); }
+.actions button:disabled { opacity: .55; cursor: not-allowed; }
+.actions button:focus-visible, .tour h2:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
+:global([data-student-tour-highlight="true"]) { outline: 3px solid var(--focus) !important; outline-offset: -3px !important; }
+/* Static presentation respects reduced motion without changing navigation or scrolling. */
+@media (max-width: 1023px) { .tour { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); max-height: min(30rem, 52dvh); } }
+
+/* Keep the optional tour above launchers without disabling the workspace. */
+.tour { bottom: calc(5.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (max-width: 1023px) { .tour { bottom: calc(144px + env(safe-area-inset-bottom, 0px)); max-height: min(30rem, 48dvh); } }
+
+:global([data-onboarding-page] h1), :global([data-onboarding-page] [role="tablist"]), :global([data-onboarding-target="academic-status"] > summary) { scroll-margin-top: calc(96px + env(safe-area-inset-top, 0px)); }

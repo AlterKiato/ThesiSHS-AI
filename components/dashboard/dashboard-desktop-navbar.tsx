@@ -104,7 +104,7 @@ export default function DashboardDesktopNavbar({ links, mainAdviser }: { links: 
         </Link>;
     }
 
-    return <header ref={root} className={styles.bar} data-desktop-navbar="" data-compact={admin || adviser || undefined}>
+    return <header ref={root} className={`${styles.bar} academic-navigation`} data-desktop-navbar="" data-compact={admin || adviser || undefined}>
         <span className={styles.brand}><BrandIdentity subtitle={role === "Admin" ? "Administration" : "Research workspace"} /></span>
         <nav className={styles.navigation} aria-label="Desktop dashboard pages">
             {primary.map((link, index) => destination(link, styles.primary, index + 1))}

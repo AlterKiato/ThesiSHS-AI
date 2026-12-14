@@ -3,9 +3,15 @@ import { z } from "zod";
 const branchHost = "thesishs-ai-git-feature-development-thesi-shs-ai.vercel.app";
 
 // Trusted operator certification of the CSV accounts, never a client assertion or
-// institutional eligibility record. Payloads remain bundled fictional fixtures.
+// institutional eligibility record. Chat additionally requires reviewed input digests.
 const demoApprovalSchema = z.strictObject({
     adultSyntheticAccountsConfirmed: z.literal(true),
+    conversation: z.strictObject({
+        scope: z.literal("operator-reviewed-synthetic-chat-v1"),
+        privacyReviewRef: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
+        inputDigests: z.array(z.string().regex(/^[a-f0-9]{64}$/)).min(1).max(32)
+            .refine(digests => new Set(digests).size === digests.length),
+    }).optional(),
     startsAt: z.iso.datetime(), expiresAt: z.iso.datetime(),
     syntheticSubmissionIds: z.array(z.number().int().positive().max(2147483647)).min(1).max(64)
         .refine(ids => new Set(ids).size === ids.length),

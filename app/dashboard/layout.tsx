@@ -11,6 +11,7 @@ import { ROLE_IDS } from "@/lib/auth/roles";
 import { DashboardMessaging } from "@/components/dashboard/messaging/messaging-provider";
 import { DashboardIdentityProvider } from "@/components/dashboard/dashboard-header";
 import { findCurrentMainAdviserId } from "@/lib/repositories/research-supervision.repository";
+import StudentOnboarding from "@/components/dashboard/student-onboarding";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
     const account = await getDashboardAccount();
@@ -28,12 +29,15 @@ export default async function DashboardLayout({ children }: { children: React.Re
     const isResearchAdviser = account.roleId === ROLE_IDS.ADVISER && await findCurrentResearchAdviser(account.id).catch(() => null);
     const adviserLinks = dashboardLinks(account.roleId);
     if (isResearchAdviser) adviserLinks.push({ href: "/dashboard/adviser/tracker", label: "Research Tracker", icon: "checklist" });
+    if (canViewAdviserReports || isResearchAdviser) adviserLinks.push({ href: "/dashboard/adviser/calendar", label: "Research Calendar", icon: "calendar", exact: true });
     const workspace = <DashboardIdentityProvider displayName={account.displayName} roleId={account.roleId}><NotificationProvider historyHref={notificationHistoryHref(account.roleId)}>
         <DashboardShell links={adviserLinks.filter(link => account.roleId !== ROLE_IDS.ADVISER || canViewAdviserReports || isResearchAdviser || !["/dashboard/adviser/groups", "/dashboard/adviser/submissions", "/dashboard/adviser/evaluation-criteria", "/dashboard/adviser/messages"].includes(link.href))} canViewAdviserReports={canViewAdviserReports}>{children}</DashboardShell>
     </NotificationProvider></DashboardIdentityProvider>;
+    const guidedWorkspace = account.roleId === ROLE_IDS.STUDENT
+        ? <StudentOnboarding key={account.id} accountId={account.id}>{workspace}</StudentOnboarding> : workspace;
     return account.roleId === ROLE_IDS.STUDENT || account.roleId === ROLE_IDS.ADVISER
         ? <ResearchPushProvider userId={account.id} roleId={account.roleId} expiresAt={account.expiresAt} configured={pushConfiguration().available}>
-            <DashboardMessaging userId={account.id} roleId={account.roleId} expiresAt={account.expiresAt}>{workspace}</DashboardMessaging>
+            <DashboardMessaging userId={account.id} roleId={account.roleId} expiresAt={account.expiresAt}>{guidedWorkspace}</DashboardMessaging>
         </ResearchPushProvider>
-        : workspace;
+        : guidedWorkspace;
 }

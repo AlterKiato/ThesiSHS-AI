@@ -107,3 +107,24 @@
 .templateSkeleton { display: grid; grid-template-columns: minmax(14rem, 1fr) minmax(0, 2fr); gap: 1.25rem; align-items: start; }
 @media (max-width: 760px) { .templateSkeleton { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .page * { transition: none; animation: none; } }
+
+/* Student Tracker route: heading, project controls, compact progress and requirements. */
+.page[data-skeleton="tracker"] .header { min-height: 44px; margin-bottom: .25rem; }
+.page[data-skeleton="tracker"] .heading { height: 1.5rem; }
+.page[data-skeleton="tracker"] .context { height: .75rem; margin-bottom: 1.25rem; }
+.trackerPage { display: grid; gap: 1.25rem; }
+.trackerProject { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; }
+.trackerProject > .medium { width: 10rem; height: 2.75rem; }
+.trackerSummary { display: grid; grid-template-columns: 7rem minmax(0, 1fr) minmax(7rem, .4fr); align-items: center; gap: 1.25rem; padding-block: .25rem .5rem; margin-bottom: 1rem; }
+.page .trackerRing { width: 7rem; height: 7rem; border: .5rem solid var(--border-subtle); border-radius: 50%; background: transparent; }
+.trackerCount { display: grid; gap: .5rem; }
+.trackerRequirement { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr) 9rem; align-items: start; gap: 1rem; padding-block: .875rem; border-top: 1px solid var(--border-subtle); }
+.page .trackerNumber { width: 1.75rem; height: 1.75rem; border-radius: 50%; }
+@media (max-width: 1023px) { .page[data-skeleton="tracker"] .headerTools { display: none; } }
+@media (max-width: 640px) {
+    .trackerSummary { grid-template-columns: 5rem minmax(0, 1fr); gap: 1rem; }
+    .page .trackerRing { width: 5rem; height: 5rem; }
+    .trackerCount { grid-column: 2; }
+    .trackerRequirement { grid-template-columns: 1.75rem minmax(0, 1fr); gap: .75rem; }
+    .trackerRequirement > .lines:last-child { grid-column: 2; }
+}

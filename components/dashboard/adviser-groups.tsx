@@ -1,7 +1,10 @@
 "use client";
 import { useEffect, useId, useMemo, useRef, useState, useTransition } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import { useDesktopTools } from "./platform-availability";
+import DirectorySortHeader from "./directory-sort-header";
+import { sortDirectory, type DirectorySort } from "@/lib/directory-sort";
 import BulkResearchAdviserAssignment from "./bulk-research-adviser-assignment";
 import CreateResearchGroupDialog from "./create-research-group-dialog";
 import { GroupNameControl, GroupResearchAdviser } from "./research-adviser-controls";
@@ -24,6 +27,24 @@ const TABS: readonly Tab[] = ["members", "leadership", "permissions"];
 const name = (student: { firstName: string; lastName: string }) => `${student.firstName} ${student.lastName}`.trim() || "Unnamed student";
 const value = (text: string) => text.trim() || "Not provided";
 const normalize = (text: string) => text.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+const MISSING_AFFILIATION = "__missing__";
+type AffiliationField = "schoolYear" | "strand" | "section";
+const affiliationValue = (student: Student, field: AffiliationField) => student.academicAffiliation?.[field] || MISSING_AFFILIATION;
+const matchesAffiliation = (student: Student, field: AffiliationField, filter: string) => !filter || affiliationValue(student, field) === filter;
+
+function studentAcademicOptions(students: Student[], schoolYear: string, strand: string) {
+    const options = (rows: Student[], field: AffiliationField) => [...new Set(rows.map(student => affiliationValue(student, field)))].sort((a, b) => {
+        if (a === MISSING_AFFILIATION) return 1;
+        if (b === MISSING_AFFILIATION) return -1;
+        return field === "schoolYear" ? b.localeCompare(a) : a.localeCompare(b);
+    });
+    const inYear = students.filter(student => matchesAffiliation(student, "schoolYear", schoolYear));
+    return {
+        schoolYears: options(students, "schoolYear"),
+        strands: options(inYear, "strand"),
+        sections: options(inYear.filter(student => matchesAffiliation(student, "strand", strand)), "section"),
+    };
+}
 
 export default function AdviserGroups({ groups, canManage: authorizedManage = false }: { groups: Group[]; canManage?: boolean }) {
     const desktop = useDesktopTools();
@@ -32,6 +53,8 @@ export default function AdviserGroups({ groups, canManage: authorizedManage = fa
     const [refreshing, startRefresh] = useTransition();
     const refresh = () => startRefresh(() => router.refresh());
     const [search, setSearch] = useState("");
+    const [sort, setSort] = useState<DirectorySort<"name" | "cohort" | "members" | "projects" | "leader"> | null>(null);
+    function changeSort(field: NonNullable<typeof sort>["field"], direction?: "asc" | "desc") { setSort(current => ({ field, direction: direction ?? (current?.field === field && current.direction === "asc" ? "desc" : "asc") })); }
     const [strandFilter, setStrandFilter] = useState("");
     const [sectionFilter, setSectionFilter] = useState("");
     const [schoolYearFilter, setSchoolYearFilter] = useState("");
@@ -40,6 +63,7 @@ export default function AdviserGroups({ groups, canManage: authorizedManage = fa
     const [creating, setCreating] = useState(false);
     const [managing, setManaging] = useState<number | null>(null);
     const [notice, setNotice] = useState("");
+    const [createdGroupId, setCreatedGroupId] = useState<number | null>(null);
     const query = normalize(search);
     const groupOptions = useMemo(() => ({
         strands: [...new Set(groups.map(group => value(group.strand)).filter(text => text !== "Not provided"))].sort((a, b) => a.localeCompare(b)),
@@ -47,12 +71,20 @@ export default function AdviserGroups({ groups, canManage: authorizedManage = fa
         schoolYears: [...new Set(groups.map(group => value(group.schoolYear)).filter(text => text !== "Not provided"))].sort((a, b) => b.localeCompare(a)),
     }), [groups]);
     const advancedCount = [strandFilter, sectionFilter, schoolYearFilter].filter(Boolean).length;
-    const filtered = groups.filter(group => {
+    const filtered = sortDirectory(groups.filter(group => {
         if (strandFilter && normalize(group.strand) !== normalize(strandFilter)) return false;
         if (sectionFilter && normalize(group.section) !== normalize(sectionFilter)) return false;
         if (schoolYearFilter && normalize(group.schoolYear) !== normalize(schoolYearFilter)) return false;
         return [group.groupName, group.strand, group.section, group.schoolYear, group.status]
             .some(text => normalize(text).includes(query));
+    }), sort, (group, field) => {
+        switch (field) {
+            case "name": return group.groupName;
+            case "cohort": return [group.schoolYear, group.strand, group.section].some(value => value.trim()) ? [group.schoolYear, group.strand, group.section] : null;
+            case "members": return group.members.length;
+            case "projects": return group.projects.length;
+            case "leader": return group.leaderName;
+        }
     });
     function clearFilters() {
         setSearch("");
@@ -91,7 +123,12 @@ export default function AdviserGroups({ groups, canManage: authorizedManage = fa
                 : !filtered.length ? <p className={styles.empty}>No matching groups. Try another search or clear the search field.</p>
                     : <>
                         <table className={styles.groupTable}>
-                            <thead><tr><th scope="col">Group</th><th scope="col">Cohort</th><th scope="col">Members / Projects</th><th scope="col">Leadership</th><th scope="col">Actions</th></tr></thead>
+                            <thead><tr>
+                                <DirectorySortHeader label="Group" choices={[{ field: "name", label: "Group name" }]} sort={sort} onSort={changeSort} />
+                                <DirectorySortHeader label="Cohort" choices={[{ field: "cohort", label: "Academic cohort (year, strand, section)" }]} sort={sort} onSort={changeSort} />
+                                <DirectorySortHeader numeric label="Members / Projects" choices={[{ field: "members", label: "Member count" }, { field: "projects", label: "Project count" }]} sort={sort} onSort={changeSort} />
+                                <DirectorySortHeader label="Leadership" choices={[{ field: "leader", label: "Group Leader name" }]} sort={sort} onSort={changeSort} />
+                                <th scope="col">Actions</th></tr></thead>
                             <tbody>{filtered.map(group => {
                                 const statusClass = group.status === "active" ? styles.statusActive : styles.statusInactive;
                                 return <GroupTableRows canManage={canManage} key={group.id} group={group} expanded={expanded === group.id} statusClass={statusClass}
@@ -122,8 +159,14 @@ export default function AdviserGroups({ groups, canManage: authorizedManage = fa
                         })}</ul>
                     </>}
         </section>
-        {canManage && creating && <CreateResearchGroupDialog onClose={() => setCreating(false)} onCreated={() => { setCreating(false); setNotice("Research group created successfully."); refresh(); }} />}
-        {canManage && selected && <AdviserManagementSurface key={selected.id} group={selected} refreshing={refreshing} refresh={refresh} onClose={() => setManaging(null)} />}
+        {canManage && createdGroupId !== null && !selected && <p className="research-notice" role="status">Research group #{createdGroupId} was created. Waiting for its directory entry to open Manage Group. If it does not open, refresh the directory or reload this page and use Members. Do not create it again. <button type="button" className={shared.toggle} disabled={refreshing} onClick={refresh}>Refresh directory</button></p>}
+        {canManage && creating && <CreateResearchGroupDialog onClose={() => setCreating(false)} onCreated={groupId => {
+            setCreating(false); setNotice("Research group created successfully."); clearFilters();
+            if (groupId) { setCreatedGroupId(groupId); setManaging(groupId); }
+            else setNotice("Research group created. Refresh the directory and open Members to finish setup. Do not create it again.");
+            refresh();
+        }} />}
+        {canManage && selected && <AdviserManagementSurface key={selected.id} group={selected} refreshing={refreshing} refresh={refresh} onClose={() => { setManaging(null); setCreatedGroupId(null); }} />}
     </>;
 }
 
@@ -170,6 +213,9 @@ function AdviserManagementSurface({ group, refreshing, refresh, onClose }: { gro
     const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
     const [tab, setTab] = useState<Tab>("members");
     const [busy, setBusy] = useState(false);
+    const [pendingCount, setPendingCount] = useState(0);
+    const [membersFooter, setMembersFooter] = useState<HTMLDivElement | null>(null);
+    function dismiss() { if (!busy && (!pendingCount || window.confirm("Discard the selected Students? No pending Students have been assigned."))) onClose(); }
     const [data, setData] = useState<GroupPermissionView | null>(null);
     const [loadError, setLoadError] = useState("");
     const [loading, setLoading] = useState(true);
@@ -212,23 +258,23 @@ function AdviserManagementSurface({ group, refreshing, refresh, onClose }: { gro
     useEffect(() => {
         if (!busy && ref.current?.open && !ref.current.contains(document.activeElement)) tabRefs.current[TABS.indexOf(tab)]?.focus();
     }, [busy, tab]);
-    function switchTab(next: Tab) { setTab(next); bodyRef.current?.scrollTo({ top: 0 }); }
+    function switchTab(next: Tab) { setTab(next); bodyRef.current?.scrollTo({ top: 0 }); requestAnimationFrame(() => tabRefs.current[TABS.indexOf(next)]?.focus()); }
     function moveTab(direction: "previous" | "next" | "first" | "last") {
         const current = TABS.indexOf(tab);
         const next = direction === "first" ? 0 : direction === "last" ? TABS.length - 1 : direction === "next" ? (current + 1) % TABS.length : (current - 1 + TABS.length) % TABS.length;
         switchTab(TABS[next]); requestAnimationFrame(() => tabRefs.current[next]?.focus());
     }
     return <dialog ref={ref} className={`${shared.dialog} ${styles.managementDialog}`} aria-labelledby={heading}
-        onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}
+        onCancel={event => { event.preventDefault(); if (!busy) dismiss(); }}
         onKeyDown={event => {
             if (event.key !== "Tab" || (event.target as HTMLElement).closest("dialog") !== event.currentTarget) return;
-            const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], [tabindex="0"]')].filter(el => el.getClientRects().length && el.closest("dialog") === event.currentTarget);
+            const controls = [...event.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), input:not(:disabled), select:not(:disabled), a[href], summary, [tabindex="0"]')].filter(el => el.getClientRects().length && el.closest("dialog") === event.currentTarget);
             const first = controls[0], last = controls[controls.length - 1];
             if (!first) { event.preventDefault(); return; }
             if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
             else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
         }}>
-        <div className={`${shared.dialogHeader} ${styles.managementHeader}`}><div className={styles.managementIdentity}><p className={styles.managementEyebrow}>Manage research group</p><h2 id={heading}>{value(group.groupName)}</h2><span>{value(group.strand)} &middot; {value(group.section)} &middot; {value(group.schoolYear)} &middot; {group.members.length} {group.members.length === 1 ? "member" : "members"}</span></div><button type="button" className={styles.dialogClose} disabled={busy} onClick={onClose} aria-label={`Close group management for ${group.groupName}`} title="Close"><NavigationIcon name="close" size={18} /></button></div>
+        <div className={`${shared.dialogHeader} ${styles.managementHeader}`}><div className={styles.managementIdentity}><h2 id={heading}>{value(group.groupName)}</h2><span>{value(group.strand)} &middot; {value(group.section)} &middot; {value(group.schoolYear)} &middot; {group.members.length} {group.members.length === 1 ? "member" : "members"}</span>{data && group.status === "active" && (!group.members.length || !data.leaderPresent) && <p className={styles.setupProgress} aria-label="Group setup progress">Group created | {group.members.length ? "Students assigned" : "Assign Students"} | {data?.leaderPresent ? "Leader appointed" : "Appoint Group Leader"} | {group.researchAdviserName ? "Research Adviser assigned" : "Research Adviser optional; MRA can manage directly"}. You can finish later.</p>}</div><button type="button" className={styles.dialogClose} disabled={busy} onClick={dismiss} aria-label={`Close group management for ${group.groupName}`} title="Close"><NavigationIcon name="close" size={18} /></button></div>
         <div role="tablist" aria-label="Group management sections" className={`${shared.researchTabs} ${styles.managementTabs}`}>
             {TABS.map((choice, index) => <button key={choice} ref={element => { tabRefs.current[index] = element; }} type="button" role="tab"
                 id={`group-${group.id}-${choice}-tab`} aria-controls={`group-${group.id}-${choice}-panel`} aria-selected={tab === choice}
@@ -244,17 +290,18 @@ function AdviserManagementSurface({ group, refreshing, refresh, onClose }: { gro
         {loading ? <p role="status">Loading group management…</p> : loadError ? <div role="alert" className={styles.inlineError}><p>{loadError}</p><button type="button" className={shared.toggle} onClick={() => { setLoading(true); void load(); }}>Retry</button></div>
             : data ? <>
                 <div role="tabpanel" id={`group-${group.id}-leadership-panel`} aria-labelledby={`group-${group.id}-leadership-tab`} hidden={tab !== "leadership"} className={styles.tabPanel}>
+                    {tab === "leadership" && data.leaderPresent && !group.researchAdviserName && data.isMain && group.status === "active" && <div className={styles.setupNext}><p>Group Leader appointed. Optionally assign a Research Adviser, or keep direct MRA management.</p><GroupResearchAdviser groupId={group.id} summary="Directly Managed by MRA" /></div>}
                     {tab === "leadership" && <LeadershipTab data={data} group={group} busy={busy} setBusy={setBusy} reload={load} refresh={refresh} switchTab={switchTab} />}
                 </div>
                 <div role="tabpanel" id={`group-${group.id}-members-panel`} aria-labelledby={`group-${group.id}-members-tab`} hidden={tab !== "members"} className={styles.tabPanel}>
-                    {tab === "members" && <ManageMembers group={group} leaderMemberId={data.members.find(member => member.isLeader)?.memberId} refreshing={refreshing} refresh={refresh} onBusyChange={setBusy} onMembershipChanged={load} />}
+                    <ManageMembers group={group} leaderMemberId={data.members.find(member => member.isLeader)?.memberId} refreshing={refreshing} refresh={refresh} onBusyChange={setBusy} onMembershipChanged={load} footerTarget={membersFooter} onSelectionChange={setPendingCount} continueLeadership={() => switchTab("leadership")} />
                 </div>
                 <div role="tabpanel" id={`group-${group.id}-permissions-panel`} aria-labelledby={`group-${group.id}-permissions-tab`} hidden={tab !== "permissions"} className={styles.tabPanel}>
                     {tab === "permissions" && <PermissionsTab data={data} groupId={group.id} busy={busy} setBusy={setBusy} reload={load} />}
                 </div>
             </> : null}
         </div>
-        <footer className={styles.managementFooter}><p role="status">{busy ? "Saving changes..." : "Changes save with each completed action."}</p><button type="button" className={shared.toggle} disabled={busy} onClick={onClose}>Done</button></footer>
+        <footer className={styles.managementFooter}><p role="status">{busy ? "Saving changes..." : `${pendingCount} Students selected. Changes save with each completed action.`}</p><div ref={setMembersFooter} hidden={tab !== "members"} /><button type="button" className={shared.toggle} disabled={busy} onClick={dismiss}>Done</button></footer>
     </dialog>;
 }
 
@@ -368,12 +415,16 @@ function PermissionsTab({ data, groupId, busy, setBusy, reload }: {
     </div>;
 }
 
-function ManageMembers({ group, leaderMemberId, refreshing, refresh, onBusyChange, onMembershipChanged }: {
-    group: Group; leaderMemberId?: number; refreshing: boolean; refresh: () => void; onBusyChange: (busy: boolean) => void; onMembershipChanged: () => Promise<void>;
+function ManageMembers({ group, leaderMemberId, refreshing, refresh, onBusyChange, onMembershipChanged, onSelectionChange, continueLeadership, footerTarget }: {
+    group: Group; leaderMemberId?: number; refreshing: boolean; refresh: () => void; onBusyChange: (busy: boolean) => void; onMembershipChanged: () => Promise<void>; onSelectionChange: (count: number) => void; continueLeadership: () => void; footerTarget: HTMLDivElement | null;
 }) {
     const [students, setStudents] = useState<Student[] | null>(null);
     const [loadError, setLoadError] = useState("");
-    const [addingId, setAddingId] = useState<number | null>(null);
+    const [selected, setSelected] = useState<Student[]>([]);
+    const [failures, setFailures] = useState<Record<number, string>>({});
+    const [blocked, setBlocked] = useState(false);
+    const [assigned, setAssigned] = useState(false);
+    useEffect(() => onSelectionChange(selected.length), [selected.length, onSelectionChange]);
     const [studentSearch, setStudentSearch] = useState("");
     const [schoolYearFilter, setSchoolYearFilter] = useState("");
     const [strandFilter, setStrandFilter] = useState("");
@@ -395,72 +446,101 @@ function ManageMembers({ group, leaderMemberId, refreshing, refresh, onBusyChang
         }).catch(() => { if (current) setLoadError("Students could not be retrieved. Close this dialog and try again."); });
         return () => { current = false; };
     }, [group.id, revision]);
-    const academicOptions = useMemo(() => {
-        const schoolYears = new Set<string>(), strands = new Set<string>(), sections = new Set<string>();
-        let missing = false;
-        for (const student of students ?? []) {
-            if (!student.academicAffiliation) { missing = true; continue; }
-            schoolYears.add(student.academicAffiliation.schoolYear);
-            strands.add(student.academicAffiliation.strand);
-            sections.add(student.academicAffiliation.section);
-        }
-        return { schoolYears: [...schoolYears].sort((a, b) => b.localeCompare(a)), strands: [...strands].sort((a, b) => a.localeCompare(b)), sections: [...sections].sort((a, b) => a.localeCompare(b)), missing };
-    }, [students]);
+    // Academic options depend on ancestors, never on name/email search or pending selection.
+    const academicOptions = useMemo(() => studentAcademicOptions(students ?? [], schoolYearFilter, strandFilter), [students, schoolYearFilter, strandFilter]);
+    function changeSchoolYear(nextYear: string) {
+        const nextStrand = studentAcademicOptions(students ?? [], nextYear, "").strands.includes(strandFilter) ? strandFilter : "";
+        const nextSections = studentAcademicOptions(students ?? [], nextYear, nextStrand).sections;
+        setSchoolYearFilter(nextYear);
+        setStrandFilter(nextStrand);
+        if (!nextSections.includes(sectionFilter)) setSectionFilter("");
+    }
+    function changeStrand(nextStrand: string) {
+        setStrandFilter(nextStrand);
+        if (!studentAcademicOptions(students ?? [], schoolYearFilter, nextStrand).sections.includes(sectionFilter)) setSectionFilter("");
+    }
     const filteredStudents = useMemo(() => {
         const query = normalize(studentSearch);
         return (students ?? []).filter(student => {
             const affiliation = student.academicAffiliation;
             const searchable = [name(student), student.email, affiliation?.schoolYear ?? "Not provided", affiliation?.strand ?? "Not provided", affiliation?.section ?? "Not provided"].join(" ");
             if (query && !normalize(searchable).includes(query)) return false;
-            if (schoolYearFilter === "__missing__" && affiliation) return false;
-            if (schoolYearFilter && schoolYearFilter !== "__missing__" && affiliation?.schoolYear !== schoolYearFilter) return false;
-            if (strandFilter === "__missing__" && affiliation) return false;
-            if (strandFilter && strandFilter !== "__missing__" && affiliation?.strand !== strandFilter) return false;
-            if (sectionFilter === "__missing__" && affiliation) return false;
-            if (sectionFilter && sectionFilter !== "__missing__" && affiliation?.section !== sectionFilter) return false;
+            if (!matchesAffiliation(student, "schoolYear", schoolYearFilter)) return false;
+            if (!matchesAffiliation(student, "strand", strandFilter)) return false;
+            if (!matchesAffiliation(student, "section", sectionFilter)) return false;
             return true;
         });
     }, [students, studentSearch, schoolYearFilter, strandFilter, sectionFilter]);
     const advancedCount = [schoolYearFilter, strandFilter, sectionFilter].filter(Boolean).length;
     function clearFilters() { setStudentSearch(""); setSchoolYearFilter(""); setStrandFilter(""); setSectionFilter(""); }
-    async function mutate(operation: () => Promise<{ success: boolean; message: string }>) {
-        if (lock.current) return;
+    async function mutate(operation: () => Promise<{ success: boolean; message: string; uncertain?: boolean }>) {
+        if (lock.current || blocked) return;
         lock.current = true; setMutationBusy(true); onBusyChange(true); setNotice("");
         try {
             const result = await operation();
             setNotice(result.message);
+            if (result.uncertain) setBlocked(true);
             if (result.success) {
                 setRemoving(null); setStudents(null); setLoadError(""); setRevision(current => current + 1); refresh(); await onMembershipChanged();
             }
         } catch {
-            setNotice("The membership change could not be confirmed. Refresh and verify the members before retrying.");
-        } finally { lock.current = false; setMutationBusy(false); onBusyChange(false); setAddingId(null); }
+            setBlocked(true); setNotice("The membership change could not be confirmed. Close and reload to verify the members before retrying.");
+        } finally { lock.current = false; setMutationBusy(false); onBusyChange(false);  }
+    }
+    async function assignSelected() {
+        if (lock.current || blocked || !selected.length) return;
+        lock.current = true; setMutationBusy(true); onBusyChange(true); setNotice(""); setAssigned(false);
+        const succeeded: number[] = [], failed: Record<number, string> = {};
+        let uncertain = false;
+        try {
+            for (const student of selected) {
+                try {
+                    const result = await addGroupMemberAction(group.id, student.id);
+                    if (result.success) succeeded.push(student.id);
+                    else failed[student.id] = result.message;
+                    if (result.uncertain) { uncertain = true; break; }
+                } catch {
+                    failed[student.id] = "Assignment unconfirmed. Close and reload to check membership before retrying.";
+                    uncertain = true; break;
+                }
+            }
+            setSelected(current => current.filter(student => !succeeded.includes(student.id)));
+            setFailures(failed); setBlocked(uncertain); setAssigned(succeeded.length > 0);
+            const remaining = selected.length - succeeded.length;
+            setNotice(`${succeeded.length} Student${succeeded.length === 1 ? "" : "s"} added. ${remaining ? `${remaining} not confirmed as added; review the pending selection.` : "All selected Students were assigned."}${uncertain ? " Processing stopped. Close and reload before any further changes." : ""}`);
+            // Reconcile confirmed membership and candidates even after rejection/uncertainty.
+            setStudents(null); setLoadError(""); setRevision(current => current + 1); refresh();
+            await onMembershipChanged();
+        } finally { lock.current = false; setMutationBusy(false); onBusyChange(false); }
     }
     return <div className={styles.membersPanel}>
+        {footerTarget && createPortal(<button type="button" className={shared.primary} disabled={!!removing || !selected.length || mutationBusy || refreshing || blocked || group.status !== "active"} onClick={() => void assignSelected()}>{mutationBusy ? "Assigning..." : `Add ${selected.length} Student${selected.length === 1 ? "" : "s"}`}</button>, footerTarget)}
         <p role="status" className={notice || refreshing ? "research-notice" : undefined}>{refreshing ? "Updating members…" : notice}</p>
         {removing ? <div className={styles.operationPanel}>
             <p ref={confirmation} tabIndex={-1}>Remove <strong>{name(removing)}</strong> from <strong>{group.groupName}</strong>?</p>
             <p>If this member is the Group Leader, leadership becomes vacant and effective delegated permissions are suspended. Other members&apos; stored grants are preserved.</p>
-            <div className={styles.inlineActions}><button type="button" className={styles.destructive} disabled={mutationBusy} onClick={() => void mutate(() => removeGroupMemberAction(group.id, removing.userId))}>Confirm removal</button><button type="button" className={shared.toggle} disabled={mutationBusy} onClick={() => setRemoving(null)}>Cancel</button></div>
+            <div className={styles.inlineActions}><button type="button" className={styles.destructive} disabled={mutationBusy || blocked} onClick={() => void mutate(() => removeGroupMemberAction(group.id, removing.userId))}>Confirm removal</button><button type="button" className={shared.toggle} disabled={mutationBusy} onClick={() => setRemoving(null)}>Cancel</button></div>
         </div> : <>
-            <h3>Current Members ({group.members.length})</h3>
+            <details className={styles.confirmedMembers}><summary>Current confirmed members ({group.members.length})</summary>
             {!group.members.length ? <p className="form-help">No students are currently assigned to this group.</p> : <ul className={styles.membersDirectory}>{group.members.map(member => <li key={member.id}>
                 <span className={styles.memberAvatar} aria-hidden="true">{`${member.firstName.charAt(0)}${member.lastName.charAt(0)}`.toUpperCase() || "?"}</span>
                 <div className={styles.memberIdentity}><strong>{name(member)} {member.id === leaderMemberId && <span className={styles.leaderBadge}>Group Leader</span>}</strong><span>{member.email}</span></div>
-                <button type="button" className={styles.removeMemberAction} disabled={mutationBusy || refreshing} aria-label={`Remove ${name(member)} from ${group.groupName}`} title={`Remove ${name(member)}`} onClick={() => setRemoving(member)}>Remove</button>
-            </li>)}</ul>}
-            <div className={styles.addMemberSection}>
-                <h3>Add Student</h3>
+                <button type="button" className={styles.removeMemberAction} disabled={mutationBusy || refreshing || blocked} aria-label={`Remove ${name(member)} from ${group.groupName}`} title={`Remove ${name(member)}`} onClick={() => setRemoving(member)}>Remove</button>
+            </li>)}</ul>}</details>
+            {assigned && !leaderMemberId && <div className={styles.setupNext}><p>Students were added to the group. Continue with leadership, add more Students below, or choose Done to finish later.</p><button type="button" className={shared.primary} disabled={mutationBusy || refreshing || blocked} onClick={continueLeadership}>Continue to Leadership</button><button type="button" className={shared.toggle} disabled={mutationBusy || blocked} onClick={() => { setAssigned(false); document.getElementById(`student-search-${group.id}`)?.focus(); }}>Add more Students</button></div>}
+            <div className={styles.assignmentPanels}>
+            <section className={styles.availablePanel} aria-label="Available Students">
+                <h3>Available Students</h3>
                 {group.status !== "active" ? <p>Students can only be added to active research groups.</p> : loadError ? <p role="alert">{loadError}</p> : students === null ? <p role="status">Loading eligible students…</p> : !students.length ? <p>No eligible students are available to assign.</p> : <>
                     <div className={styles.studentToolbar}>
-                        <label>Search Students<input type="search" value={studentSearch} onChange={event => setStudentSearch(event.target.value)} placeholder="Name, email or academic information" /></label>
+                        <label>Search Students<input id={`student-search-${group.id}`} type="search" value={studentSearch} onChange={event => setStudentSearch(event.target.value)} placeholder="Name, email or academic information" /></label>
                         <button type="button" className={shared.toggle} aria-expanded={filtersOpen} aria-controls="eligible-student-academic-filters" onClick={() => setFiltersOpen(open => !open)}>Academic filters{advancedCount ? ` (${advancedCount})` : ""}</button>
                         {(studentSearch || advancedCount > 0) && <button type="button" className={shared.toggle} onClick={clearFilters}>Clear filters</button>}
                     </div>
                     <div id="eligible-student-academic-filters" className={styles.studentFilters} hidden={!filtersOpen}>
-                        <label>School Year<select value={schoolYearFilter} onChange={event => setSchoolYearFilter(event.target.value)}><option value="">All school years</option>{academicOptions.missing && <option value="__missing__">Not provided</option>}{academicOptions.schoolYears.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-                        <label>Strand<select value={strandFilter} onChange={event => setStrandFilter(event.target.value)}><option value="">All strands</option>{academicOptions.missing && <option value="__missing__">Not provided</option>}{academicOptions.strands.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
-                        <label>Section<select value={sectionFilter} onChange={event => setSectionFilter(event.target.value)}><option value="">All sections</option>{academicOptions.missing && <option value="__missing__">Not provided</option>}{academicOptions.sections.map(value => <option key={value} value={value}>{value}</option>)}</select></label>
+                        <label>School Year<select value={schoolYearFilter} onChange={event => changeSchoolYear(event.target.value)}><option value="">All school years</option>{academicOptions.schoolYears.map(value => <option key={value} value={value}>{value === MISSING_AFFILIATION ? "Not provided" : value}</option>)}</select></label>
+                        <label>Strand<select value={strandFilter} onChange={event => changeStrand(event.target.value)}><option value="">All strands</option>{academicOptions.strands.map(value => <option key={value} value={value}>{value === MISSING_AFFILIATION ? "Not provided" : value}</option>)}</select></label>
+                        <label>Section<select value={sectionFilter} onChange={event => setSectionFilter(event.target.value)}><option value="">All sections</option>{academicOptions.sections.map(value => <option key={value} value={value}>{value === MISSING_AFFILIATION ? "Not provided" : value}</option>)}</select></label>
                     </div>
                     {!filtersOpen && advancedCount > 0 && <p className={styles.activeFilterSummary} role="status">{advancedCount} academic {advancedCount === 1 ? "filter" : "filters"} active</p>}
                     <p className={styles.eligibleCount} role="status">{filteredStudents.length} of {students.length} eligible students</p>
@@ -469,15 +549,21 @@ function ManageMembers({ group, leaderMemberId, refreshing, refresh, onBusyChang
                             const affiliation = student.academicAffiliation;
                             return <li key={student.id}>
                                 <div className={styles.studentIdentity}><strong>{name(student)}</strong><span>{student.email}</span><small>{affiliation ? `${affiliation.schoolYear} \u00b7 ${affiliation.strand} \u00b7 ${affiliation.section}${affiliation.isActive ? "" : " \u00b7 Inactive section"}` : "Academic affiliation: Not provided"}</small></div>
-                                <button type="button" className={shared.toggle} disabled={mutationBusy || refreshing} aria-label={`Add ${name(student)} to ${group.groupName}`} onClick={() => {
-                                    if (lock.current) return;
-                                    setAddingId(student.id);
-                                    void mutate(() => addGroupMemberAction(group.id, student.id));
-                                }}>{addingId === student.id ? "Adding..." : "Add"}</button>
+                                <button type="button" className={shared.toggle} disabled={mutationBusy || refreshing || blocked || selected.some(item => item.id === student.id)} aria-label={`Select ${name(student)}`} onClick={() => {
+                                    setSelected(current => current.some(item => item.id === student.id) ? current : [...current, student]);
+                                }}>{selected.some(item => item.id === student.id) ? "Selected" : "Select"}</button>
                             </li>;
                         })}</ul>}
                 </>}
-            </div>
+            </section>
+            <section className={styles.selectedPanel} aria-label="Selected Students">
+                <div className={styles.selectionHeading}><h3>Selected Students ({selected.length})</h3><button type="button" className={shared.toggle} disabled={!selected.length || mutationBusy} onClick={() => { setSelected([]); setFailures({}); }}>Clear selection</button></div>
+                <p className="form-help">Pending selection only. Students become members after server confirmation.</p>
+                <ul className={styles.pendingStudents}>{selected.map(student => <li key={student.id}><div className={styles.studentIdentity}><strong>{name(student)}</strong><span>{student.email}</span><small>{student.academicAffiliation ? `${student.academicAffiliation.schoolYear} / ${student.academicAffiliation.strand} / ${student.academicAffiliation.section}` : "Academic affiliation: Not provided"}</small>{failures[student.id] && <p role="alert" className={styles.fieldError}>{failures[student.id]}</p>}</div><button type="button" className={shared.toggle} disabled={mutationBusy} aria-label={`Deselect ${name(student)}`} onClick={() => setSelected(current => current.filter(item => item.id !== student.id))}>Remove</button></li>)}</ul>
+                {!selected.length && <p className="form-help">Choose Students from the available list.</p>}
+
+                {blocked && <p role="alert">Changes are paused. Close and reload to verify current membership before retrying.</p>}
+            </section></div>
         </>}
     </div>;
 }

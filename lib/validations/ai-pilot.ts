@@ -4,6 +4,9 @@ export const pilotRequestSchema = z.strictObject({ topicId: z.enum(["admin-overv
 const id = z.number().int().positive().max(2147483647);
 export const pilotWindowSchema = z.strictObject({ startsAt: z.date(), endsAt: z.date() })
     .refine(value => value.endsAt.getTime() > value.startsAt.getTime() && value.endsAt.getTime() - value.startsAt.getTime() <= 7200000);
+// Temporary conversational Preview approval retains its existing maximum 24 hours.
+export const syntheticConversationWindowSchema = z.strictObject({ startsAt: z.date(), endsAt: z.date() })
+    .refine(value => value.endsAt.getTime() > value.startsAt.getTime() && value.endsAt.getTime() - value.startsAt.getTime() <= 86400000);
 export const pilotApprovalSchema = z.strictObject({
     runId: z.uuid(), authorityRef: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
     scope: z.literal("synthetic-v1"), adminUserId: id, adviserUserId: id,

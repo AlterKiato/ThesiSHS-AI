@@ -4,7 +4,7 @@ import ActivityCategoryFilter from "./activity-category-filter";
 import ActivitySearchInput from "./activity-search-input";
 import ActivityLogTitleGuard from "./activity-log-title-guard";
 import ActivityLogExport from "./activity-log-export";
-import { ACTIVITY_CATEGORIES, ACTIVITY_HISTORY_PATH, ACTIVITY_PAGE_SIZE, DEFAULT_ACTIVITY_QUERY, activityHistoryHref, formatActivityDescription, type AdminActivityResult } from "@/lib/validations/admin-activity";
+import { ACTIVITY_CATEGORIES, ACTIVITY_HISTORY_PATH, ACTIVITY_PAGE_SIZE, DEFAULT_ACTIVITY_QUERY, activityHistoryHref, formatActivityDescription, formatActivityTimestamp, type AdminActivityResult } from "@/lib/validations/admin-activity";
 import styles from "./admin-activity-logs.module.css";
 
 export default function AdminActivityLogs({ result }: { result: AdminActivityResult }) {
@@ -12,7 +12,7 @@ export default function AdminActivityLogs({ result }: { result: AdminActivityRes
     return <section className={`dashboard-panel ${styles.panel}`} aria-label="Activity history">
         <ActivityLogTitleGuard pathname={ACTIVITY_HISTORY_PATH} />
         <p className="form-help">Recorded history is incomplete. Actor names are current account information, not historical snapshots. Some descriptions are withheld to protect sensitive details.</p>
-        <p className="form-help">Recorded timestamps have no timezone. Their historical timezone interpretation is unverified.</p>
+        <p className="form-help">Times use a 24-hour clock without fractional seconds. Zoned timestamps use Asia/Manila; timezone-free history stays as recorded because its historical timezone is unverified.</p>
         <p id="activity-filter-help" className="form-help">Event categories filter automatically. Press Enter to search.</p>
         <Form action={ACTIVITY_HISTORY_PATH} prefetch={false} scroll={false} className={styles.filters}>
             <input type="hidden" name="page" value="1" />
@@ -32,7 +32,7 @@ export default function AdminActivityLogs({ result }: { result: AdminActivityRes
                         <th scope="row">{record.action}</th>
                         <td>{record.actorName ?? "Account name unavailable"}<span className={styles.actorId}>User ID {record.actorId}</span></td>
                         <td>{formatActivityDescription(record.action, record.description) ?? "Description unavailable."}</td>
-                        <td>{record.recordedAt}</td>
+                        <td>{formatActivityTimestamp(record.recordedAt)}</td>
                     </tr>)}</tbody></table>
                 </div>}
             <nav className={styles.pagination} aria-label="Activity history pages">

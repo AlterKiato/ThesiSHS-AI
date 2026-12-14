@@ -21,7 +21,7 @@ export default function MessagingWorkspace() {
     useEffect(() => { if (group !== null) client.select(group); }, [client, group]);
     useEffect(() => { setPageConversationVisible(roleId === 3 || !mobile || group !== null); }, [setPageConversationVisible, roleId, mobile, group]);
     const showChat = roleId === 3 || group !== null;
-    return <main className={styles.page} aria-label="Messages workspace">
+    return <main className={styles.page} data-student={roleId === 3} data-onboarding-page={roleId === 3 ? "/dashboard/student/messages" : undefined} aria-label="Messages workspace">
         <DashboardHeader title="Messages" description="Coordinate research work with your group." />
         <div className={styles.workspace} data-adviser={roleId === 2} data-chat={showChat}>
             {roleId === 2 && <aside className={styles.conversations} aria-label="Research group conversations"><h2>Conversations</h2><ConversationList /></aside>}

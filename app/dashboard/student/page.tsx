@@ -1,3 +1,5 @@
+import StudentCalendarWidget from "@/components/dashboard/student-calendar-widget";
+import { readResearchCalendar } from "@/lib/services/research-calendar.service";
 import LatestAnnouncement from "@/components/dashboard/latest-announcement";
 import Link from "next/link";
 import DashboardHeader from "@/components/dashboard/dashboard-header";
@@ -13,10 +15,10 @@ import { resolveResearchTarget } from "@/lib/student-research-view";
 import { studentActiveProject } from "@/lib/services/student-active-project.service";
 
 export default async function StudentPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
-    const [workspace, verification, academic] = await Promise.all([
-        getStudentWorkspace(), getCurrentStudentVerificationStatus(), getOwnAcademicAffiliation(),
+    const [workspace, verification, academic, calendar] = await Promise.all([
+        getStudentWorkspace(), getCurrentStudentVerificationStatus(), getOwnAcademicAffiliation(), readResearchCalendar({ view: "widget" }),
     ]);
-    if (!workspace) return <main className="dashboard-page"><h1>Student Dashboard</h1><p role="alert">Your account access could not be verified.</p></main>;
+    if (!workspace) return <main data-onboarding-page="/dashboard/student" className="dashboard-page"><h1>Student Dashboard</h1><p role="alert">Your account access could not be verified.</p></main>;
     const { groups } = workspace;
     const projects = workspace.projects.filter(project => !project.archivedAt);
     const submissions = workspace.submissions.filter(submission => projects.some(project => project.id === submission.paperId));
@@ -31,7 +33,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
         return { id: project.id, title: project.title, status: project.status, submissionCount: history.length, latestVersion: history[0]?.version ?? null,
             groupContext: group ? [group.groupName, group.schoolYear, group.strand, group.section].filter(Boolean).join(" \u00b7 ") : undefined };
     });
-    return <main className="dashboard-page student-overview">
+    return <main data-onboarding-page="/dashboard/student" className="dashboard-page student-overview">
         <DashboardHeader title="Student Dashboard" description="Follow your group’s research, upcoming work and Adviser feedback." />
         {workspace.projects.length > 0 && !projects.length && <p className="research-notice">All research projects are archived. <Link href="/dashboard/student/submissions">View archived project history</Link>.</p>}
         {verification && !verification.verified && <aside className={`research-notice ${styles.verificationNotice}`} aria-label="Email verification">
@@ -41,7 +43,7 @@ export default async function StudentPage({ searchParams }: { searchParams: Prom
         </aside>}
         {!verification && <p className={`research-notice ${styles.verificationNotice}`} role="status">Email verification status is temporarily unavailable. Your research workspace remains available. <Link href="/dashboard/student/verify-email">Check verification status</Link>.</p>}
         {academic.success && academic.data && !academic.data.affiliation && <p className="research-notice">No academic affiliation selected. <Link href="/dashboard/settings#academic-heading">Choose your academic section in Settings</Link>. This does not assign a research group.</p>}
-        <StudentProgressWidgets studentId={active.studentId} projects={projectSummaries} initialProjectId={selectedProject?.id} hasGroup={groups.length > 0} announcement={<LatestAnnouncement variant="student" />} groupOverview={!groups.length ? <section className="dashboard-panel"><h2>No Research Group Assigned</h2><p>Research group details and adviser feedback will appear after your Adviser assigns you to a group.</p></section> :
+        <StudentProgressWidgets studentId={active.studentId} projects={projectSummaries} initialProjectId={selectedProject?.id} hasGroup={groups.length > 0} calendar={<StudentCalendarWidget result={calendar} />} announcement={<LatestAnnouncement variant="student" />} groupOverview={!groups.length ? <section className="dashboard-panel"><h2>No Research Group Assigned</h2><p>Research group details and adviser feedback will appear after your Adviser assigns you to a group.</p></section> :
             <section className={styles.dashboardGroup} aria-label="Research group">{groups.map(group => <div className={styles.dashboardGroupRow} key={group.id}>
                 <div><h2 className="dashboard-label"><NavigationIcon name="group" size={18} />{group.groupName}</h2><p className="form-help">{[group.strand, group.section, group.schoolYear].filter(Boolean).join(" \u00b7 ")}</p><p className={styles.memberCount}>{group.members.length} {group.members.length === 1 ? "member" : "members"}</p></div>
                 <GroupMembers members={group.members} />

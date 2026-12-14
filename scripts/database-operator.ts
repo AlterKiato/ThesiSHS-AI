@@ -3,9 +3,13 @@ import "dotenv/config";
 import { createHash } from "node:crypto";
 import { createInterface } from "node:readline/promises";
 import { Writable } from "node:stream";
+import { readFileSync, statSync } from "node:fs";
+import { isAbsolute } from "node:path";
+import { parse } from "dotenv";
 import postgres from "postgres";
 import { drizzle } from "drizzle-orm/postgres-js";
-import { previewMigrationSource } from "./preview-migration-source";
+import { trackerSource } from "./preview-tracker-source";
+import { privateFile } from "./upload-acceptance-safety";
 import * as schema from "@/db/schema";
 import { databaseConfiguration } from "@/lib/db/config";
 import { initializeRoles } from "@/lib/repositories/database-initialization.repository";
@@ -26,9 +30,9 @@ export async function inspectOperatorTarget(client: postgres.Sql, configuration:
         const [session] = await client`select current_setting('transaction_read_only') as read_only`;
         if (session?.read_only !== "off") throw new Error("Writable operator session required.");
     }
-    const source = previewMigrationSource().migrations;
+    const source = trackerSource("0037").migrations;
     const ledger = await client`select hash,created_at::text as created_at from drizzle.__drizzle_migrations order by created_at,id`;
-    if (source.length !== 16 || ledger.length !== source.length ||
+    if (source.length !== 38 || ledger.length !== source.length ||
         ledger.some((row, index) => row.hash !== source[index].hash || row.created_at !== String(source[index].folderMillis)))
         throw new Error("Complete migration history required.");
     const fingerprint = createHash("sha256").update(JSON.stringify({ environment: configuration.environment,
@@ -65,22 +69,42 @@ export async function privateAdminInput(input = process.stdin, output = process.
     }
 }
 
+export function parseOperatorArguments(args: string[]) {
+    const remaining = [...args];
+    let profilePath: string | undefined;
+    const profileIndex = remaining.indexOf("--profile");
+    if (profileIndex !== -1) {
+        const value = remaining[profileIndex + 1];
+        if (!value || !isAbsolute(value)) throw new Error("Private operator profile required.");
+        profilePath = value;
+        remaining.splice(profileIndex, 2);
+    }
+    const inspect = remaining.length === 1 && remaining[0] === "--inspect";
+    const confirmed = remaining.length === 2 && remaining[0] === "--confirm-target" && /^[a-f0-9]{64}$/.test(remaining[1]);
+    if (!inspect && !confirmed) throw new Error("Invalid operator arguments.");
+    return { inspect, confirmed, confirmTarget: confirmed ? remaining[1] : undefined, profilePath };
+}
+
 export async function runDatabaseOperator(operation: "roles" | "admin") {
     let client: postgres.Sql | undefined;
     try {
-        const args = process.argv.slice(2);
-        const inspect = args.length === 1 && args[0] === "--inspect";
-        const confirmed = args.length === 2 && args[0] === "--confirm-target" && /^[a-f0-9]{64}$/.test(args[1]);
-        if (!inspect && !confirmed) throw new Error("Invalid operator arguments.");
-        if (!inspect) requirePrivateTerminal();
-        const configuration = databaseConfiguration(process.env, "operator");
+        const parsed = parseOperatorArguments(process.argv.slice(2));
+        if (!parsed.inspect) requirePrivateTerminal();
+        const env = parsed.profilePath
+            ? (() => {
+                const profile = privateFile(parsed.profilePath);
+                if (statSync(profile).size > 65536) throw new Error("Profile refused.");
+                return { ...process.env, ...parse(readFileSync(profile)) };
+            })()
+            : process.env;
+        const configuration = databaseConfiguration(env, "operator");
         client = postgres(configuration.url, { ...configuration.options, onnotice: () => {} });
         const target = await inspectOperatorTarget(client, configuration);
-        if (inspect) {
+        if (parsed.inspect) {
             console.log(`Approved configuration: ${target.environment}; migrations: ${target.migrations}; target fingerprint: ${target.fingerprint}`);
             return;
         }
-        if (args[1] !== target.fingerprint) throw new Error("Target confirmation mismatch.");
+        if (parsed.confirmTarget !== target.fingerprint) throw new Error("Target confirmation mismatch.");
         const database = drizzle(client, { schema });
         if (operation === "roles") {
             const result = await initializeRoles(database);
@@ -88,7 +112,7 @@ export async function runDatabaseOperator(operation: "roles" | "admin") {
         } else {
             const result = await bootstrapInitialAdmin(database, await privateAdminInput());
             if (!result.success) throw new Error("Admin bootstrap refused.");
-            console.log("Initial Admin created. Use normal password login.");
+            console.log(`Initial Admin created (id: ${result.id}). Use normal password login.`);
         }
     } catch {
         console.error("Initialization not confirmed. Verify configuration, target fingerprint, migrations, role mappings and existing Admins before retrying. No automatic retry or recovery is performed.");

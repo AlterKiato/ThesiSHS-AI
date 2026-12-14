@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 
 type DashboardProject = { id: number; title: string; status: string; submissionCount: number; latestVersion: string | null; groupContext?: string };
 
-export default function StudentProgressWidgets({ studentId, projects, initialProjectId, hasGroup, groupOverview, announcement, children }: { studentId: number; projects: DashboardProject[]; initialProjectId?: number; hasGroup: boolean; groupOverview: ReactNode; announcement?: ReactNode; children: ReactNode }) {
+export default function StudentProgressWidgets({ studentId, projects, initialProjectId, hasGroup, groupOverview, announcement, calendar, children }: { studentId: number; projects: DashboardProject[]; initialProjectId?: number; hasGroup: boolean; groupOverview: ReactNode; announcement?: ReactNode; calendar?: ReactNode; children: ReactNode }) {
     const { switching, switchProject } = useStudentActiveProject(studentId);
     const location = useResearchLocation();
     const requestedValues = location ? new URL(location).searchParams.getAll("project") : [];
@@ -54,12 +54,13 @@ export default function StudentProgressWidgets({ studentId, projects, initialPro
         </section> : <section className={styles.projectCard}><div className={illusStyles.decorativeRow}><div><h2>{hasGroup ? "No research projects yet" : "Awaiting group assignment"}</h2><p>{hasGroup ? "Create your group’s research project in Research Submissions to get started." : "Your Main Adviser must assign you to an active research group before you can create a project."}</p><Link className="context-detail" href={hasGroup ? "/dashboard/student/submissions" : "/dashboard/student/group"}>{hasGroup ? "Create a research project" : "View My Group"} <span aria-hidden="true">→</span></Link></div><AcademicIllustration variant="archive-seal" className={illusStyles.decorativeSlot} /></div></section>}
         <div className={styles.overview}>
             <ResearchProgressWidget key={`progress:${project?.id ?? "none"}`} project={project} />
+            {calendar}
             <RevisionWidget project={project} />
             <GroupWorkspaceWidget key={`workspace:${project?.id ?? "none"}`} project={project} />
         </div>
         <div className={styles.supporting}>
-            {children}
             {announcement}
+            {children}
         </div>
         {groupOverview}
     </div>;

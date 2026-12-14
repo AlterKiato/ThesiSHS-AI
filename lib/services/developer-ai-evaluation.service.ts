@@ -1,4 +1,6 @@
 import "server-only";
+import { researchChatScopeSchema, researchChatRequestSchema } from "@/lib/validations/research-chat";
+import { chatUnavailable, createResearchChatTransport, prepareResearchChatBody, researchChatInputDigest, researchChatReceipt, verifyResearchChatExchange } from "@/lib/ai/research-chat";
 import { headers } from "next/headers";
 import { getDeveloperEvaluationConfiguration } from "@/lib/ai/developer-evaluation-config";
 import { getCurrentAccount } from "@/lib/auth/current-account";
@@ -88,3 +90,59 @@ export async function runDeveloperEvaluation(input: unknown) {
     finally { try { await release?.(); } catch { /* Leave failed release blocked. Never log payloads/errors. */ } }
 }
 export type DeveloperEvaluationResult = Awaited<ReturnType<typeof runDeveloperEvaluation>>;
+
+// Conversational extension of the existing synthetic Preview gate. Institutional
+// content remains unavailable; the old fixed-fixture approval cannot enable chat.
+export async function getResearchChatAvailability(input: unknown) {
+    try {
+        const scope = researchChatScopeSchema.safeParse(input), config = getDeveloperEvaluationConfiguration();
+        if (!scope.success || !config?.approval.conversation) return { available: false } as const;
+        const request = { feature: "adviser", ...scope.data, questionId: "primary" } as const;
+        const initial = await authorize(request, config);
+        if (!initial) return { available: false } as const;
+        const budget = await getPilotDailyUsage(initial.userId, "synthetic-conversation");
+        if (!configurationSchema.safeParse({ token: process.env.GROQ_API_KEY }).success || !process.env.JWT_SECRET ||
+            JSON.stringify(config) !== JSON.stringify(getDeveloperEvaluationConfiguration()) ||
+            JSON.stringify(initial) !== JSON.stringify(await authorize(request, config))) return { available: false } as const;
+        return { available: true, accountId: initial.userId, budget, expiresAt: config.approval.expiresAt } as const;
+    } catch { return { available: false } as const; }
+}
+
+export async function runResearchChat(input: unknown) {
+    let release: (() => Promise<void>) | null = null;
+    try {
+        const parsed = researchChatRequestSchema.safeParse(input);
+        if (!parsed.success || !prepareResearchChatBody(parsed.data)) return {
+            success: false, mode: "invalid", message: "Use a question up to 1,000 characters, an excerpt up to 6,000 and at most four exchanges within the 24 KiB context budget. Clear or shorten the conversation if needed.",
+        } as const;
+        const config = getDeveloperEvaluationConfiguration();
+        if (!config?.approval.conversation) return chatUnavailable;
+        const request = parsed.data;
+        const scope = { feature: "adviser", submissionId: request.submissionId, questionId: "primary" } as const;
+        const actor = await authorize(scope, config);
+        if (!actor) return chatUnavailable;
+        const binding = JSON.stringify({ actor, scope, config });
+        const approved = (question: string, excerpt: string) => config.approval.conversation!.inputDigests.includes(researchChatInputDigest(question, excerpt));
+        if (!approved(request.question, request.excerpt) || request.history.some(turn =>
+            !approved(turn.question, turn.excerpt) || !verifyResearchChatExchange(turn, binding))) return {
+            success: false, mode: "privacy", message: "This synthetic Preview window permits only operator-reviewed question/excerpt pairs and verified temporary history. This text is not approved. Real or unreviewed content requires separate institutional privacy approval.",
+        } as const;
+        const unchanged = async () => JSON.stringify(config) === JSON.stringify(getDeveloperEvaluationConfiguration()) &&
+            JSON.stringify(actor) === JSON.stringify(await authorize(scope, config)) &&
+            JSON.stringify(config) === JSON.stringify(getDeveloperEvaluationConfiguration());
+        const key = configurationSchema.safeParse({ token: process.env.GROQ_API_KEY });
+        if (!key.success || !process.env.JWT_SECRET) return chatUnavailable;
+        release = await reserveAIPilotAttempt(actor.userId, {
+            startsAt: new Date(config.approval.startsAt), endsAt: new Date(config.approval.expiresAt),
+        }, "synthetic-conversation");
+        if (!release) return { success: false, mode: "quota", message: "Request budget is unavailable: daily quota, 10-second cooldown, expired approval or shared concurrency limit. Refresh availability before trying again; no automatic retry.", } as const;
+        if (!await unchanged()) return chatUnavailable;
+        const result = await createResearchChatTransport(fetch)(request, key.data);
+        if (!result.success || !await unchanged()) return chatUnavailable;
+        const content = { question: request.question, excerpt: request.excerpt, answer: result.answer,
+            expiresAt: Math.min(Date.now() + 30 * 60 * 1000, Date.parse(config.approval.expiresAt)) };
+        return { success: true, mode: "generated", accountId: actor.userId,
+            exchange: { ...content, receipt: researchChatReceipt(content, binding) } } as const;
+    } catch { return chatUnavailable; }
+    finally { try { await release?.(); } catch { /* Never log transcripts or automatically retry uncertain writes. */ } }
+}

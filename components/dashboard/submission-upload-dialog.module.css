@@ -1,67 +1,30 @@
-.dialog {
-    width: min(40rem, calc(100% - 2rem));
-    padding: 1.5rem;
-    border: 0;
-    box-shadow: var(--workspace-shadow);
-}
-.dialog > div:first-child { align-items: center; margin-bottom: 1.25rem; padding-bottom: 0; border-bottom: 0; }
-.dialog[open] { display: flex; flex-direction: column; max-height: calc(100dvh - 1rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: hidden; }
-.dialog form { display: flex; flex-direction: column; min-height: 0; overflow-y: auto; }
-.dialog [data-dialog-body] { min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: .25rem; }
-.dialog [data-dialog-footer] { flex-shrink: 0; padding: .5rem .25rem max(.5rem, env(safe-area-inset-bottom, 0px)); background: var(--surface); }
-.dialog [data-dialog-actions] { display: flex; flex-wrap: wrap; gap: .5rem; }
-.dialog > div:first-child h2 { font-size: 1.125rem; }
-.dialog button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: fit-content;
-    min-height: 44px;
-    max-width: 100%;
-    padding: .5rem .875rem;
-    font-size: .875rem;
-    font-weight: 650;
-    line-height: 1.4;
-    border-radius: var(--radius-control);
-    white-space: normal;
-}
-.dialog button:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
-.dialog fieldset { gap: 1.25rem; }
-.dialog fieldset > button[type="submit"] { justify-self: start; }
-.project { display: grid; gap: .375rem; min-width: 0; }
-.project p, .project h3 { margin: 0; overflow-wrap: anywhere; }
-.project p:first-child { color: var(--muted); font-size: .75rem; font-weight: 650; }
-.project h3 { color: var(--heading); font-family: var(--font-editorial); font-size: 1.375rem; font-weight: 600; line-height: 1.4; text-wrap: pretty; }
-.project p:last-child { margin-top: .25rem; color: var(--muted); font-size: .8125rem; line-height: 1.6; }
-.steps { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; margin: 0; padding: 0; list-style: none; }
-.steps li { display: flex; align-items: center; gap: .5rem; color: var(--muted); font-size: .8125rem; }
-.steps span { display: grid; place-items: center; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--surface-secondary); font-variant-numeric: tabular-nums; }
-.steps [aria-current="step"] { color: var(--action); font-weight: 650; }
-.steps [aria-current="step"] span { background: var(--action); color: var(--on-action); }
-.fileSection { min-width: 0; padding: 1rem; border-radius: var(--radius-card); background: var(--surface-secondary); }
-.fileHeading { display: flex; align-items: center; gap: .5rem; color: var(--heading); }
-.dialog .fileHeading label, .fileHeading > span { margin: 0; font-size: .875rem; font-weight: 650; }
-.help { margin: .375rem 0 .875rem; color: var(--muted); font-size: .8125rem; line-height: 1.5; }
-.dialog input[type="file"] { min-width: 0; max-width: 100%; padding: .5rem; font-size: .8125rem; background: var(--surface); }
-.dialog input[type="file"]::file-selector-button { min-height: 44px; margin-right: .625rem; padding: .375rem .625rem; border: 0; border-radius: var(--radius-control); background: var(--notice); color: var(--action); font: inherit; font-weight: 650; cursor: pointer; }
-.dialog input[type="file"]:disabled::file-selector-button { cursor: not-allowed; }
-.fileName { display: flex; align-items: flex-start; gap: .5rem; margin: .75rem 0 0; color: var(--muted); font-size: .8125rem; }
-.fileName svg { flex-shrink: 0; margin-top: .125rem; }
-.fileName span { min-width: 0; overflow-wrap: anywhere; }
-.dialog .remarks label { font-size: .875rem; font-weight: 650; }
-.remarks label span { color: var(--muted); font-weight: 400; }
-.dialog textarea { min-height: 6rem; resize: vertical; font-size: .875rem; }
-.status { margin: 0; font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
-.status:empty, .dialog form > p:empty { display: none; }
-.transferActions { display: flex; align-items: center; flex-wrap: wrap; gap: .625rem; margin-top: .75rem; }
-.transferActions button { border: 1px solid var(--border-strong); background: transparent; color: var(--foreground); }
-.transferActions button:hover:not(:disabled) { background: var(--surface-hover); }
-.transferActions > div { flex-basis: 100%; min-width: 0; }
-.transferActions > div p { font-size: .875rem; overflow-wrap: anywhere; }
-.transferActions > div button { margin: .25rem .5rem .25rem 0; }
-@media (max-width: 640px) {
-    .dialog { width: calc(100% - 1rem); padding: 1rem; }
-    .project h3 { font-size: 1.25rem; }
-    .fileSection { padding: .875rem; }
-    .dialog textarea, .dialog input { font-size: 1rem; }
-}
+.dialog.finalStage { width:100%; padding:0; border:0; box-shadow:none; background:transparent; }
+.dialog > div:first-child { align-items:center; min-height:44px; margin-bottom:.875rem; padding:0; border:0; }
+.dialog > div:first-child h2 { font-size:1.125rem; }
+.dialog form { min-width:0; overflow:visible; }
+.dialog fieldset { min-width:0; gap:.875rem; }
+.dialog button { display:inline-flex; align-items:center; justify-content:center; min-height:44px; max-width:100%; padding:.5rem .75rem; font-size:.875rem; font-weight:650; line-height:1.4; white-space:normal; }
+.dialog fieldset > button[type="submit"] { width:100%; }
+.fileName { display:flex; flex-wrap:wrap; align-items:center; gap:.375rem; min-width:0; margin:0; color:var(--muted); font-size:.8125rem; }
+.fileName svg { flex-shrink:0; }
+.fileName span { min-width:0; overflow-wrap:anywhere; flex:1 1 12rem; }
+.fileName small { font-size:inherit; }
+.dialog .remarks label { display:block; margin-bottom:.375rem; font-size:.875rem; font-weight:650; }
+.remarks label span { color:var(--muted); font-weight:400; }
+.dialog textarea { min-height:6rem; resize:vertical; font-size:.875rem; }
+.dialog .confirmOriginal { display:flex; align-items:flex-start; gap:.625rem; min-height:44px; margin:0; font-size:.875rem; font-weight:400; line-height:1.5; cursor:pointer; }
+/* Override the shared full-width form-input rule for this checkbox only. */
+.dialog form .confirmOriginal input[type="checkbox"] { flex:0 0 20px; width:20px; height:20px; min-height:20px; margin:.125rem 0 0; padding:0; accent-color:var(--action); }
+.confirmOriginal span { flex:1; }
+.help { margin:0; color:var(--muted); font-size:.8125rem; line-height:1.5; }
+.status { margin:0; font-size:.875rem; line-height:1.5; overflow-wrap:anywhere; }
+.status:empty,.dialog form > p:empty { display:none; }
+.transferActions { display:flex; align-items:center; flex-wrap:wrap; gap:.5rem; margin-top:.75rem; }
+.transferActions button { border:1px solid var(--border-strong); background:transparent; color:var(--foreground); }
+.transferActions button:hover:not(:disabled) { background:var(--surface-hover); }
+.transferActions > div { flex-basis:100%; min-width:0; }
+.transferActions > div p { font-size:.875rem; overflow-wrap:anywhere; }
+.transferActions > div button { margin:.25rem .5rem .25rem 0; }
+@media(min-width:1100px) { .fileName span { display:none; } }
+@media(max-width:1099px) { .fileName small { flex-basis:100%; } .dialog > div:first-child { padding-right:4.5rem; } }
+@media(max-width:640px) { .dialog textarea { font-size:1rem; } }

@@ -4,6 +4,10 @@
 
 Updated owner direction: 2026-12-03 (Asia/Manila).
 
+## PDF workspace owner decision (2026-12-13)
+
+UI-POLISH.2D.2c consolidates Student PDFs into a preview-only workspace. **UI-POLISH.2D.3 is cancelled**, including editing autosave/recovery, edited download/submission and editing revision-reference panels. Manuscript corrections belong in external applications. Existing version-specific Revisions and ordinary response management remain available. Stop after 2D.2c; owner acceptance is pending and FINAL-QA/RELEASE remain on hold. [CURRENT](CURRENT.md) and the [handoff](UI_POLISH_2D2C.md) own actual status/evidence.
+
 ## Responsibility and completed baseline
 
 This document owns future priorities and ordering. [CURRENT](CURRENT.md) owns current status and the exact next action.

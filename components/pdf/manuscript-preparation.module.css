@@ -1,0 +1,28 @@
+.preparation { min-width:0; margin-top:.5rem; container-type:inline-size; }
+.selection { padding:1.25rem; border:1px solid var(--border); border-radius:var(--radius-card); background:var(--surface); }
+.selection h2 { font-size:1.125rem; }
+.selection p { margin:.5rem 0 1rem; color:var(--muted); font-size:.875rem; }
+.fileInput { position:absolute; width:1px; height:1px; opacity:0; pointer-events:none; }
+/* Adapt the Adviser ReviewWorkspace document/action grid without sharing role-specific CSS. */
+.workspace { display:grid; grid-template-columns:minmax(0,1fr); gap:1rem; align-items:start; }
+.document { min-width:0; }
+.source { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:.5rem; margin-bottom:.5rem; }
+.source strong { min-width:0; flex:1 1 10rem; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:.9375rem; }
+.preparation button { min-height:44px; max-width:100%; padding:.5rem .625rem; font-size:.875rem; }
+.source button,.close { background:var(--surface); color:var(--foreground); border:1px solid var(--border); }
+.fileActions { display:flex; gap:.375rem; }
+.source .continue { background:var(--action); color:var(--on-action); border-color:var(--action); }
+.confirmation { box-sizing:border-box; min-width:0; color:var(--foreground); background:var(--surface); border:1px solid var(--border); border-radius:var(--radius-card); padding:1rem; }
+.confirmation h2 { font-size:1.125rem; }
+.confirmation::backdrop { background:rgb(0 0 0 / 55%); }
+.close { position:absolute; top:1rem; right:1rem; display:block; margin:0; }
+@media(min-width:1100px) {
+ .workspace { grid-template-columns:minmax(0, 73fr) minmax(17rem, 27fr); }
+ .confirmation[open] { display:block; position:static; width:100%; margin:0; max-height:none; }
+ .close,.source .continue { display:none; }
+}
+@media(max-width:1099px) {
+ .confirmation > :is(h2,p):first-of-type { padding-right:4.5rem; }
+ /* Native modal focus/escape behavior follows ResearchDialog; geometry follows the context Sheet. */
+ .confirmation { position:fixed; inset:auto 0 0; width:100%; max-width:36rem; max-height:calc(100dvh - 1rem - env(safe-area-inset-top, 0px)); margin:0 auto; padding:1rem max(1rem, env(safe-area-inset-right, 0px)) calc(1rem + env(safe-area-inset-bottom, 0px)) max(1rem, env(safe-area-inset-left, 0px)); border-radius:var(--radius-dialog) var(--radius-dialog) 0 0; overflow-y:auto; overscroll-behavior:contain; }
+}

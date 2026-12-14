@@ -1,9 +1,9 @@
 import styles from "./dashboard-skeleton.module.css";
 
-type SkeletonPage = "student" | "submissions" | "workspace" | "group" | "messages" | "repository" | "announcements" | "reports" | "adviser" | "groups" | "admin" | "activity-logs";
+type SkeletonPage = "student" | "submissions" | "workspace" | "group" | "messages" | "tracker" | "repository" | "announcements" | "reports" | "adviser" | "groups" | "admin" | "activity-logs";
 const titles: Record<SkeletonPage, string> = {
     student: "Student Dashboard", submissions: "Research Submissions", workspace: "Group Workspace",
-    group: "My Group", messages: "Messages", repository: "Research Repository",
+    group: "My Group", messages: "Messages", tracker: "Research Tracker", repository: "Research Repository",
     announcements: "Announcements", reports: "Research Supervision Reports",
     adviser: "Adviser Dashboard", groups: "Research Groups", admin: "Admin Dashboard", "activity-logs": "Activity Logs",
 };
@@ -95,6 +95,17 @@ export default function DashboardSkeleton({ page }: { page: SkeletonPage }) {
         <div aria-hidden="true">
             <div className={styles.header}><span className={styles.heading} /><div className={styles.headerTools}><span /><span /></div></div>
             {page !== "student" && <span className={styles.context} />}
+            {page === "tracker" && <div className={styles.trackerPage}>
+                <div className={styles.trackerProject}><Selector /><span className={styles.action} /><span className={styles.medium} /></div>
+                <div className={styles.panel}>
+                    <span className={styles.sectionTitle} />
+                    <div className={styles.trackerSummary}><span className={styles.trackerRing} /><Lines /><div className={styles.trackerCount}><span className={styles.short} /><span className={styles.value} /></div></div>
+                    <span className={styles.sectionTitle} />
+                    {Array.from({ length: 3 }, (_, index) => <div className={styles.trackerRequirement} key={index}>
+                        <span className={styles.trackerNumber} /><Lines /><div className={styles.lines}><span className={styles.short} /><span className={styles.action} /></div>
+                    </div>)}
+                </div>
+            </div>}
             {page === "student" && <div className={styles.studentFlow}>
                 <div className={styles.studentProject}><span className={styles.sectionTitle} /><span className={styles.heading} /><Selector /><Lines /></div>
                 <div className={styles.studentProgress}><Lines /><span className={styles.studentRing} /></div>

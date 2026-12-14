@@ -235,14 +235,14 @@ test('WP1-B category/description compatibility remains strict, unknown events an
         ['Research Repository Unpublished', 'Paper 20; repository 1.', 'repository', 'Research paper #20 was unpublished from the repository (entry #1).'],
         ['Research Group Member Added', 'Group 10; member 1; user 3.', 'groups', 'User #3 was added to research group #10 (membership #1).'],
         ['Research Group Member Removed', 'Group 10; member 1; user 3.', 'groups', 'User #3 was removed from research group #10 (membership #1).'],
-        ['User Account Created', 'User 5; role 2.', 'users', 'User account #5 was created with the Adviser role (role ID 2).'],
+        ['User Account Created', 'User 5; role 2.', 'users', 'User account #5 was created with the Adviser role.'],
         ['User Activated', 'User 3; active set to true.', 'users', 'User account #3 was activated.'],
         ['User Deactivated', 'User 3; active set to false.', 'users', 'User account #3 was deactivated.'],
-        ['User Role Changed', 'User 3; role set to 4.', 'users', 'User account #3 was assigned the Panel role (role ID 4).'],
+        ['User Role Changed', 'User 3; role set to 4.', 'users', 'User account #3 was assigned the Panel role.'],
     ];
     for (const [action, description, , expected] of examples) assert.equal(activity.formatActivityDescription(action, description), expected);
     for (const [roleId, role] of [[1, 'Admin'], [2, 'Adviser'], [3, 'Student'], [4, 'Panel']]) {
-        assert.equal(activity.formatActivityDescription('User Account Created', `User 5; role ${roleId}.`), `User account #5 was created with the ${role} role (role ID ${roleId}).`);
+        assert.equal(activity.formatActivityDescription('User Account Created', `User 5; role ${roleId}.`), `User account #5 was created with the ${role} role.`);
     }
     for (const [action, description] of [
         ['Legacy unknown event', 'User 5; role 2.'],
@@ -252,7 +252,11 @@ test('WP1-B category/description compatibility remains strict, unknown events an
         ['Research Submission Created', 'Paper 20; submission 1; version v1.\nprivate'],
         ['Research Group Member Added', 'Group 10; member 1; user private@example.invalid.'],
         ['User Account Created', null], ['User Account Created', 5], ['User Account Created', '9'.repeat(401)],
-    ]) assert.equal(activity.formatActivityDescription(action, description), null);
+    ]) {
+        const formatted = activity.formatActivityDescription(action, description);
+        if (action === 'User Account Created') assert.equal(formatted, 'A user account was created. Account details are unavailable.');
+        else assert.equal(formatted, null);
+    }
     const historical = 'Submission v1 for research paper 20 was approved.';
     assert.equal(activity.formatActivityDescription('Research Submission Approved', historical), historical);
     assert.equal(activity.activityHistoryHref({ page: 2, q: 'Synthetic', category: 'groups' }, 3), '/dashboard/admin/activity-logs?page=3&q=Synthetic&category=groups');

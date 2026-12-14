@@ -21,11 +21,12 @@
   color-scheme: light;
   --background: #dfe0db;
   --workspace: #e9eae4;
-  --foreground: #203743;
+  --foreground: #171717;
   --surface: #f1f2ec;
   --surface-secondary: #d7e2e3;
   --surface-hover: #ccd9da;
-  --muted: #465d69;
+  --muted: #404040;
+  --secondary-foreground: var(--muted);
   /* Decorative separators; inputs retain a stronger identifying boundary. */
   --border: #c4cac3;
   --border-subtle: var(--border);
@@ -45,7 +46,7 @@
   --danger: var(--error-text);
   /* Gold is for accents/chart marks, not normal-size text on light surfaces. */
   --brand-gold: #a17624;
-  --heading: var(--foreground);
+  --heading: #000000;
   --preview-heading: var(--heading);
   --preview-icon: var(--muted);
   --revision: #805314;
@@ -54,11 +55,11 @@
   --success: var(--feedback);
   --info: var(--action);
   /* Root tokens reach both the desktop rail and the portaled navigation drawer. */
-  --sidebar-background: var(--workspace);
-  --sidebar-text: var(--foreground);
-  --sidebar-hover: var(--surface-hover);
-  --sidebar-active: var(--surface-secondary);
-  --sidebar-border: var(--border);
+  --sidebar-background: #b9cbcd;
+  --sidebar-text: #171717;
+  --sidebar-hover: #a9bfc2;
+  --sidebar-active: #9fb9bd;
+  --sidebar-border: #5d727b;
   --sidebar-focus: #0b4a59;
   --sidebar-accent: #0b4a59;
   /* Shared panels use borders and spacing rather than decorative depth. */
@@ -110,6 +111,8 @@
   --workspace-shadow: 0 4px 20px rgb(0 0 0 / 28%);
 }
 
+:root:not([data-theme="dark"]) { --secondary-foreground: #262626; }
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -130,6 +133,7 @@ body {
 /* Small native-control defaults; detailed screen layouts remain local. */
 @layer base {
   button, input, select, textarea { font: inherit; }
+  h1, h2, h3, h4, h5, h6 { color: var(--heading); }
   h1 { font-size: clamp(1.75rem, 4vw, 2.25rem); font-weight: 700; line-height: 1.25; }
   h2 { font-size: 1.25rem; font-weight: 650; line-height: 1.4; margin-bottom: 0.75rem; }
   a { color: var(--action); text-decoration: underline; text-underline-offset: 3px; }
@@ -165,7 +169,7 @@ body {
 
 .dashboard-page { width: 100%; max-width: var(--dashboard-content-max-width, 1360px); margin: 0 auto; padding: 2rem 1.5rem; overflow-wrap: anywhere; }
 .product-name { display: inline-block; margin-bottom: 0.75rem; font-weight: 700; text-decoration: none; }
-.dashboard-welcome { margin-top: 0.75rem; color: var(--muted); }
+.dashboard-welcome { margin-top: 0.75rem; color: var(--secondary-foreground); }
 .dashboard-navigation { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 1.5rem 0; }
 .dashboard-navigation a { display: flex; align-items: center; min-height: 44px; max-width: 100%; padding: 0.55rem 0.85rem; border: 1px solid var(--border-strong); border-radius: 0.5rem; background: var(--surface); text-decoration: none; overflow-wrap: anywhere; }
 .dashboard-navigation a:hover { background: var(--notice); }
@@ -191,7 +195,7 @@ body {
 .auth-switch { margin-top: 1.5rem; padding-top: 1.25rem; border-top: 1px solid var(--border-subtle); }
 .auth-home { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; margin-top: 1rem; padding: 0.4rem 0.75rem; border: 1px solid var(--input-border); border-radius: 0.5rem; background: var(--surface-secondary); color: var(--foreground); font-size: 0.875rem; font-weight: 600; text-decoration: none; }
 .auth-home:hover { background: var(--surface-hover); }
-.form-help, .dashboard-context { color: var(--muted); }
+.form-help, .dashboard-context { color: var(--secondary-foreground); }
 .form-help { font-size: 0.875rem; }
 .form-message { border-radius: var(--radius-control); overflow-wrap: anywhere; padding: var(--space-3); border-left: 3px solid var(--error-border); background: var(--error-surface); color: var(--error-text); }
 .dashboard-context { margin-bottom: 1.5rem; }
@@ -342,3 +346,24 @@ a.context-section:hover, a.context-title:hover { color: var(--action-hover); tex
 /* Shared icon control stays outside auth cards and in the workspace header. */
 .auth-appearance { display: flex; justify-content: flex-end; width: calc(100% - 2.5rem); max-width: 1100px; margin: 1rem auto 0; }
 .auth-appearance + .auth-page { margin-top: 1rem; }
+
+/* Shared dual-tone navigation; reading, form and status surfaces keep root tokens. */
+/* Muted navigation remains related to Paper Scholar, with dark readable ink. */
+:root:not([data-theme="dark"]) .academic-navigation {
+  --surface: var(--sidebar-background); --workspace: var(--sidebar-background);
+  --foreground: var(--sidebar-text); --heading: #000000;
+  --muted: #404040; --secondary-foreground: #262626; --brand: var(--sidebar-accent); --action: var(--sidebar-accent);
+  --action-hover: #083b47; --on-action: #fffdf8; --focus: var(--sidebar-focus);
+  --surface-hover: var(--sidebar-hover); --surface-secondary: var(--sidebar-active);
+  --notice: var(--sidebar-active); --border: var(--sidebar-border);
+  --border-strong: var(--sidebar-border); --input-border: var(--sidebar-border);
+  --brand-gold: #a17624;
+  color: var(--foreground); background: var(--surface);
+}
+:root:not([data-theme="dark"]) .academic-feature {
+  --surface: #31535a; --foreground: #f2f4ef; --heading: #f2f4ef;
+  --muted: #d0dfdf; --secondary-foreground: var(--muted); --brand: #bce4dd; --action: #bce4dd;
+  --action-hover: #e0f4ef; --on-action: #203e46; --focus: #ecd58b;
+  --surface-hover: #40616a; --notice: #40616a; --brand-gold: #ecd58b;
+  color: var(--foreground); background: var(--surface);
+}
