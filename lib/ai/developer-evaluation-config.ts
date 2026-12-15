@@ -27,7 +27,7 @@ export function getDeveloperEvaluationConfiguration() {
     if (env.GROQ_DEMO_ENABLED !== "1" || env.NODE_ENV !== "production" || env.VERCEL !== "1" || env.CI ||
         env.VERCEL_ENV !== "preview" || env.VERCEL_TARGET_ENV !== "preview" ||
         env.VERCEL_GIT_PROVIDER !== "github" || env.VERCEL_GIT_REPO_OWNER?.toLowerCase() !== "alterkiato" ||
-        env.VERCEL_GIT_REPO_SLUG?.toLowerCase() !== "capstone-project-4th-year" ||
+        env.VERCEL_GIT_REPO_SLUG?.toLowerCase() !== "thesishs-ai" ||
         env.VERCEL_GIT_COMMIT_REF !== "feature/development" || env.VERCEL_BRANCH_URL !== branchHost ||
         !/^prj_[A-Za-z0-9]+$/.test(env.VERCEL_PROJECT_ID ?? "") ||
         !/^dpl_[A-Za-z0-9]+$/.test(env.VERCEL_DEPLOYMENT_ID ?? "") ||
