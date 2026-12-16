@@ -85,18 +85,19 @@ function ResearchChat({ submissionId, assignmentId, enabled = true, children }: 
     const [open, setOpen] = useState(false), [authorized, setAuthorized] = useState(false);
     const [availability, setAvailability] = useState<Availability>({ available: false });
     const [question, setQuestion] = useState(""), [excerpt, setExcerpt] = useState("");
+    const [syntheticConfirmed, setSyntheticConfirmed] = useState(false);
     const [exchanges, setExchanges] = useState<ResearchChatExchange[]>([]);
     const [pending, setPending] = useState(false), [checking, setChecking] = useState(true), [message, setMessage] = useState("");
     const [revision, setRevision] = useState(0);
     const sequence = useRef(0), busy = useRef(false), context = useRef<string | null>(null), account = useRef<number | null>(null);
     const { panel: windowPanel, dragging, resizing, style: windowStyle, onOpen, onPointerDown, onPointerMove, onPointerUp, onPointerCancel, onLostPointerCapture, onResizeStart, onResizeKeyDown } = useFloatingWindow(mobile, open);
     function clear() {
-        sequence.current++; setExchanges([]); setQuestion(""); setExcerpt(""); setMessage("");
+        sequence.current++; setExchanges([]); setQuestion(""); setExcerpt(""); setMessage(""); setSyntheticConfirmed(false);
         // A pending provider call retains the busy guard until it settles.
     }
     useEffect(() => {
         let mounted = true;
-        const clearContent = () => { setExchanges([]); setQuestion(""); setExcerpt(""); };
+        const clearContent = () => { setExchanges([]); setQuestion(""); setExcerpt(""); setSyntheticConfirmed(false); };
         async function verify() {
             if (busy.current) return;
             const current = ++sequence.current; setChecking(true);
@@ -130,10 +131,10 @@ function ResearchChat({ submissionId, assignmentId, enabled = true, children }: 
     useEffect(() => { if (open) end.current?.scrollIntoView({ block: "nearest" }); }, [open, exchanges, pending, message]);
     async function send(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (busy.current || checking || !authorized || !availability.available || !question.trim()) return;
+        if (busy.current || checking || !authorized || !availability.available || !question.trim() || availability.inputMode === "flexible-synthetic" && !syntheticConfirmed) return;
         busy.current = true; const current = ++sequence.current; setPending(true); setMessage("");
         try {
-            const result = await runResearchChatAction({ submissionId, question, excerpt, history: exchanges.slice(-4) });
+            const result = await runResearchChatAction({ submissionId, question, excerpt, history: exchanges.slice(-4), syntheticContentConfirmed: syntheticConfirmed });
             if (current !== sequence.current) return;
             if (result.success && result.accountId === account.current) {
                 setExchanges(previous => [...previous, result.exchange].slice(-4)); setQuestion("");
@@ -149,7 +150,8 @@ function ResearchChat({ submissionId, assignmentId, enabled = true, children }: 
         catch { setMessage("Copy is unavailable. Select and copy the response manually."); }
     }
     const budget = availability.available ? availability.budget : null;
-    const disabled = !enabled || !authorized || checking || pending || !availability.available;
+    const flexible = availability.available && availability.inputMode === "flexible-synthetic";
+    const disabled = !enabled || !authorized || checking || pending || !availability.available || flexible && !syntheticConfirmed;
     const limited = !budget || budget.remaining === 0 || budget.busy || budget.waitSeconds > 0;
     return <div className={styles.context} data-research-assistant-context="">
         {children}
@@ -182,11 +184,11 @@ function ResearchChat({ submissionId, assignmentId, enabled = true, children }: 
                     </header>
                     <div className={styles.scroll}>
                         <details className={styles.info}><summary>Operating policy and privacy</summary>
-                            <p>External provider: Groq. Only operator-reviewed synthetic question/excerpt pairs are permitted during an explicitly approved Preview window. Pasting text does not establish synthetic status. Real manuscripts, personal data and institutional records require separate institutional eligibility, consent and processing approval; that mode remains disabled.</p>
+                            <p>External provider: Groq. This temporary Preview is for fictional, non-personal research content only. Do not paste real manuscripts, student identities, contact details or confidential records. No PDF or database manuscript content is attached automatically. Institutional Live processing remains disabled.</p>
                             <p>No automatic manuscript access, attachments or web search. Up to four exchanges are kept in memory for at most 30 minutes or until activation expires; clear or leave this workspace to discard them. Transcripts are not saved by this application. Provider handling is governed by the approved provider policy.</p>
                             <p>AI may be inaccurate. Verify suggestions and references. AI has no grading, approval, clearance or publication authority.</p>
                         </details>
-                        <p className={styles.notice}>{checking ? "Checking access..." : availability.available ? "Synthetic Preview conversation enabled for approved inputs." : "Conversation unavailable: an approved activation window, reviewed inputs, account access and provider configuration are required."}</p>
+                        <p className={styles.notice}>{checking ? "Checking access..." : flexible ? "Flexible synthetic demonstration: fictional, non-personal research content only." : availability.available ? "Synthetic Preview conversation enabled for approved inputs." : "Conversation unavailable: an approved activation window, reviewed inputs, account access and provider configuration are required."}</p>
                         <button type="button" disabled={pending || checking} onClick={() => setRevision(value => value + 1)} aria-label="Refresh availability" title="Refresh availability"><NavigationIcon name="refresh" /></button>
                         {budget && <p className={styles.notice}>UTC day: {budget.accountRemaining}/15 account attempts, {budget.globalRemaining}/50 shared. {budget.waitSeconds > 0 ? `Cooldown: ${budget.waitSeconds}s. Refresh when it ends.` : "10-second cooldown per attempt."}{budget.busy ? " A shared request is in progress." : ""}{budget.remaining === 0 ? " Daily quota exhausted." : ""}</p>}
                         {!exchanges.length && <div className={styles.welcome}><h3>What are you working on?</h3><p>Ask about methods, academic writing, grammar, summaries or research critique.</p><div className={styles.starters}>{prompts.map(prompt => <button type="button" key={prompt} disabled={pending} onClick={() => setQuestion(prompt)}>{prompt}</button>)}</div></div>}
@@ -199,6 +201,7 @@ function ResearchChat({ submissionId, assignmentId, enabled = true, children }: 
                         <div className={styles.status} role="status" aria-live="polite" aria-busy={pending}>{pending ? "Preparing research guidance..." : message}</div><div ref={end} />
                     </div>
                     <form className={styles.composer} onSubmit={send} autoComplete="off" aria-busy={pending}>
+                        {flexible && <label><input type="checkbox" checked={syntheticConfirmed} disabled={pending} onChange={event => setSyntheticConfirmed(event.target.checked)} /> I am using fictional, non-personal research content only.</label>}
                         <details><summary>Paste a research excerpt (optional)</summary><label htmlFor={`${id}-excerpt`}>Research excerpt / 6,000 characters maximum</label><textarea id={`${id}-excerpt`} rows={3} maxLength={6000} value={excerpt} disabled={pending} onChange={event => setExcerpt(event.target.value)} /></details>
                         <label htmlFor={`${id}-question`}>Research question <span>1,000 characters maximum</span></label>
                         <div className={styles.composerInput}><textarea id={`${id}-question`} rows={2} maxLength={1000} value={question} disabled={pending} placeholder="Ask a research question..." onChange={event => setQuestion(event.target.value)} />

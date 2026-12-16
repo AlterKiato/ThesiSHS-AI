@@ -14,7 +14,7 @@ const cache = new Map(), mocks = {
     '@/lib/auth/current-account': { getCurrentAccount: async () => state.active ? { userId: 2, roleId: state.role } : null },
     '@/lib/auth/main-adviser': { getCurrentMainAdviser: async () => state.review && state.main ? { userId: 2 } : null },
     '@/lib/auth/research-adviser': { getCurrentReviewAdviser: async () => state.review ? { userId: 2 } : null },
-    '@/lib/repositories/adviser-submission.repository': { canAccessResearchDemoSubmission: async id => id === 8 && state.assigned },
+    '@/lib/repositories/adviser-submission.repository': { canAccessResearchDemoSubmission: async id => (id === 8 || id === 10) && state.assigned },
     '@/lib/auth/ai-pilot-limits': { reserveAIPilotAttempt: async (...args) => { state.lastReservation = args; state.reserves++; return state.quota ? async () => { state.releases++; } : null; } },
     '@/lib/repositories/ai-pilot-quota.repository': { getPilotDailyUsage: async (...args) => {
         state.lastUsage = args; const chat = args[1] === 'synthetic-conversation';
@@ -41,11 +41,46 @@ function load(file) {
 }
 const chat = load('lib/ai/research-chat.ts'), schema = load('lib/validations/research-chat.ts');
 const service = load('lib/services/developer-ai-evaluation.service.ts');
+function flexibleRequest() {
+    reset(); config.approval.syntheticSubmissionIds = [10];
+    config.approval.conversation = { scope: 'operator-reviewed-synthetic-flexible-v1', privacyReviewRef: 'offline-owner-review', syntheticRecordsVerified: true, inputPolicy: 'fictional-nonpersonal-research-only' };
+    return { ...input('Suggest a sampling method for a fictional resource survey.', 'An invented class answered a fictional checklist.'), submissionId: 10, syntheticContentConfirmed: true };
+}
 const baseConfig = () => ({ origin: 'https://preview.invalid', allowedUserIds: [2], identity: { commitSha: 'offline' }, approval: {
     expiresAt: new Date(Date.now() + 3600000).toISOString(), startsAt: new Date(Date.now() - 1000).toISOString(), syntheticSubmissionIds: [8],
     conversation: { scope: 'operator-reviewed-synthetic-chat-v1', privacyReviewRef: 'owner-review', inputDigests: [] },
 } });
 let config;
+test('flexible synthetic chat allows edited questions and signed natural follow-ups, preserving quota routing', async () => {
+    const request = flexibleRequest(); const first = await service.runResearchChat(request); assert.equal(first.success, true);
+    const follow = await service.runResearchChat({ ...request, question: 'Why is a cross-sectional design suitable here?', history: [first.exchange] });
+    assert.equal(follow.success, true); assert.equal(state.calls, 2); assert.equal(state.lastReservation[2], 'synthetic-conversation');
+});
+test('flexible mode denies version 8, personal contacts, missing acknowledgement and current role/resource failures before reservation', async () => {
+    for (const patch of [{ submissionId: 8 }, { syntheticContentConfirmed: false }, { excerpt: 'Contact person@example.com' }, { excerpt: 'Call 09123456789' }, { question: 'x'.repeat(1001) }]) {
+        const request = flexibleRequest(); assert.equal((await service.runResearchChat({ ...request, ...patch })).success, false); assert.equal(state.calls, 0); assert.equal(state.reserves, 0);
+    }
+    for (const patch of [{ role: 3 }, { active: false }, { assigned: false }, { review: false }, { origin: false }]) {
+        const request = flexibleRequest(); Object.assign(state, patch); assert.equal((await service.runResearchChat(request)).success, false); assert.equal(state.calls, 0);
+    }
+});
+test('current RA assignment permits flexible conversation but tampered or expired history is rejected', async () => {
+    const request = flexibleRequest(); state.main = false; const first = await service.runResearchChat(request); assert.equal(first.success, true);
+    for (const patch of [{ answer: 'Forged answer' }, { expiresAt: 1 }]) assert.equal((await service.runResearchChat({ ...request, history: [{ ...first.exchange, ...patch }] })).mode, 'privacy');
+    assert.equal(state.calls, 1);
+});
+test('synthetic Admin analysis produces four sections and rejects invented metrics, numbers and provider failures', async () => {
+    const transport = load('lib/ai/synthetic-admin-analysis.ts'); const payload = load('lib/ai/pilot-fixtures.ts').getSyntheticPilotPayload('admin-overview-v1');
+    const analysis = { observations: [{ text: 'Published papers occupy a lower supplied band than total papers.', metricIds: ['totalPublishedPapers', 'totalResearchPapers'] }],
+        attention: [{ text: 'Check publication readiness; overdue work is not established.', metricIds: ['totalPublishedPapers'] }],
+        actions: [{ text: 'Review publication prerequisites with responsible staff.', metricIds: ['totalPublishedPapers'] }],
+        limitations: [{ text: 'Dates, review backlog and workload were not supplied.', metricIds: [] }] };
+    let body; const mock = async (_url, init) => { body = JSON.parse(init.body); return new Response(JSON.stringify({ choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: JSON.stringify(analysis) } }] }), { headers: { 'content-type': 'application/json' } }); };
+    assert.equal((await transport.createSyntheticAdminAnalysisTransport(mock)(payload, { token: 'OFFLINE_KEY' })).mode, 'generated'); assert.ok(JSON.stringify(body).includes('FICTIONAL'));
+    analysis.observations[0].text = 'The publication rate is 80%.'; assert.equal((await transport.createSyntheticAdminAnalysisTransport(mock)(payload, { token: 'OFFLINE_KEY' })).mode, 'unavailable');
+    analysis.observations[0] = { text: 'An observation.', metricIds: ['missingMetric'] }; assert.equal((await transport.createSyntheticAdminAnalysisTransport(mock)(payload, { token: 'OFFLINE_KEY' })).mode, 'unavailable');
+    assert.equal((await transport.createSyntheticAdminAnalysisTransport(async () => new Response('', { status: 429 }))(payload, { token: 'OFFLINE_KEY' })).mode, 'unavailable');
+});
 const input = (question = 'How can this fictional study improve its methodology?', excerpt = 'A fictional survey of study habits.') => ({ submissionId: 8, question, excerpt, history: [] });
 function reset() { Object.assign(state, { role: 2, active: true, review: true, main: true, assigned: true, origin: true, quota: true, calls: 0, reserves: 0, releases: 0 }); config = baseConfig(); provider = async () => wire('Consider aligning the sampling strategy with the research question.'); }
 function approve(request) { config.approval.conversation.inputDigests.push(chat.researchChatInputDigest(request.question, request.excerpt)); }
@@ -149,8 +184,16 @@ test('real configuration validates exact Preview identity, expiry and new approv
     for (const pair of JSON.parse(fs.readFileSync('docs/AI_CHAT_REVIEW_INPUTS.json', 'utf8')).pairs)
         assert.equal(chat.researchChatInputDigest(pair.question, pair.excerpt), pair.digest);
     const saved = { ...env };
-    Object.assign(env, { GROQ_DEMO_ENABLED: '1', NODE_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'preview', VERCEL_GIT_PROVIDER: 'github', VERCEL_GIT_REPO_OWNER: 'alterkiato', VERCEL_GIT_REPO_SLUG: 'capstone-project-4th-year', VERCEL_GIT_COMMIT_REF: 'feature/development', VERCEL_BRANCH_URL: 'thesishs-ai-git-feature-development-thesi-shs-ai.vercel.app', VERCEL_PROJECT_ID: 'prj_offline', VERCEL_DEPLOYMENT_ID: 'dpl_offline', VERCEL_GIT_COMMIT_SHA: 'a'.repeat(40), GROQ_DEMO_ALLOWED_USER_IDS: '2,4', GROQ_DEMO_APPROVAL_JSON: JSON.stringify({ adultSyntheticAccountsConfirmed: true, ...config.approval, conversation: { ...config.approval.conversation, inputDigests: ['a'.repeat(64)] } }) });
+    Object.assign(env, { GROQ_DEMO_ENABLED: '1', NODE_ENV: 'production', VERCEL: '1', VERCEL_ENV: 'preview', VERCEL_TARGET_ENV: 'preview', VERCEL_GIT_PROVIDER: 'github', VERCEL_GIT_REPO_OWNER: 'alterkiato', VERCEL_GIT_REPO_SLUG: 'ThesiSHS-AI', VERCEL_GIT_COMMIT_REF: 'feature/development', VERCEL_BRANCH_URL: 'thesishs-ai-git-feature-development-thesi-shs-ai.vercel.app', VERCEL_PROJECT_ID: 'prj_offline', VERCEL_DEPLOYMENT_ID: 'dpl_offline', VERCEL_GIT_COMMIT_SHA: 'a'.repeat(40), GROQ_DEMO_ALLOWED_USER_IDS: '2,4', GROQ_DEMO_APPROVAL_JSON: JSON.stringify({ adultSyntheticAccountsConfirmed: true, ...config.approval, conversation: { ...config.approval.conversation, inputDigests: ['a'.repeat(64)] } }) });
     assert.ok(actual.getDeveloperEvaluationConfiguration());
+    const originalApproval = env.GROQ_DEMO_APPROVAL_JSON;
+    const flexibleApproval = { ...JSON.parse(originalApproval), syntheticSubmissionIds: [10], conversation: {
+        scope: 'operator-reviewed-synthetic-flexible-v1', privacyReviewRef: 'offline-owner-review', syntheticRecordsVerified: true, inputPolicy: 'fictional-nonpersonal-research-only',
+    } };
+    env.GROQ_DEMO_APPROVAL_JSON = JSON.stringify(flexibleApproval); assert.ok(actual.getDeveloperEvaluationConfiguration());
+    env.GROQ_DEMO_APPROVAL_JSON = JSON.stringify({ ...flexibleApproval, syntheticSubmissionIds: [8, 10] }); assert.equal(actual.getDeveloperEvaluationConfiguration(), null);
+    env.GROQ_DEMO_APPROVAL_JSON = JSON.stringify({ ...flexibleApproval, conversation: { ...flexibleApproval.conversation, syntheticRecordsVerified: false } }); assert.equal(actual.getDeveloperEvaluationConfiguration(), null);
+    env.GROQ_DEMO_APPROVAL_JSON = originalApproval;
     for (const key of ['GROQ_DEMO_ENABLED', 'VERCEL_TARGET_ENV', 'VERCEL_GIT_COMMIT_REF']) { const old = env[key]; env[key] = 'wrong'; assert.equal(actual.getDeveloperEvaluationConfiguration(), null); env[key] = old; }
     const approval = JSON.parse(env.GROQ_DEMO_APPROVAL_JSON); approval.startsAt = new Date(Date.now() - 100000).toISOString(); approval.expiresAt = new Date(Date.now() - 1).toISOString(); env.GROQ_DEMO_APPROVAL_JSON = JSON.stringify(approval); assert.equal(actual.getDeveloperEvaluationConfiguration(), null);
     for (const key of Object.keys(env)) delete env[key]; Object.assign(env, saved);

@@ -11,6 +11,7 @@ export const researchChatExchangeSchema = researchChatTurnSchema.extend({
     answer: text(4000), receipt: z.string().regex(/^[a-f0-9]{64}$/), expiresAt: z.number().int().positive(),
 });
 export const researchChatRequestSchema = researchChatScopeSchema.extend({
+    syntheticContentConfirmed: z.boolean().default(false),
     ...researchChatTurnSchema.shape, history: z.array(researchChatExchangeSchema).max(4),
 });
 export const researchChatOutputSchema = z.strictObject({ response: text(4000) });

@@ -2,6 +2,8 @@ import "server-only";
 import { researchChatScopeSchema, researchChatRequestSchema } from "@/lib/validations/research-chat";
 import { chatUnavailable, createResearchChatTransport, prepareResearchChatBody, researchChatInputDigest, researchChatReceipt, verifyResearchChatExchange } from "@/lib/ai/research-chat";
 import { headers } from "next/headers";
+import { FLEXIBLE_SYNTHETIC_SUBMISSION_IDS, permitsNonPersonalSyntheticText } from "@/lib/ai/synthetic-input";
+import { createSyntheticAdminAnalysisTransport } from "@/lib/ai/synthetic-admin-analysis";
 import { getDeveloperEvaluationConfiguration } from "@/lib/ai/developer-evaluation-config";
 import { getCurrentAccount } from "@/lib/auth/current-account";
 import { getCurrentMainAdviser } from "@/lib/auth/main-adviser";
@@ -33,6 +35,8 @@ async function authorize(request: DeveloperEvaluationRequest, config: Configurat
         // Operator-reviewed exact synthetic versions only. This does not grant
         // access: current MRA/RA and current group scope are still mandatory.
         if (!config.approval.syntheticSubmissionIds.includes(request.submissionId)) return null;
+        if (config.approval.conversation?.scope === "operator-reviewed-synthetic-flexible-v1" &&
+            !FLEXIBLE_SYNTHETIC_SUBMISSION_IDS.includes(request.submissionId)) return null;
         main = !!await getCurrentMainAdviser(actor.userId);
         const allowed = !!await getCurrentReviewAdviser(actor.userId) && request.assignmentId === undefined &&
             await canAccessResearchDemoSubmission(request.submissionId, actor.userId);
@@ -77,6 +81,11 @@ export async function runDeveloperEvaluation(input: unknown) {
         // Existing PostgreSQL reservation owns the global slot through response delivery.
         release = await reserveAIPilotAttempt(actor.userId);
         if (!release || !await unchanged()) return unavailable;
+        if (request.feature === "admin" && config.approval.conversation?.scope === "operator-reviewed-synthetic-flexible-v1") {
+            const result = await createSyntheticAdminAnalysisTransport(fetch)(getSyntheticPilotPayload("admin-overview-v1"), key.data);
+            if (!await unchanged() || result.mode !== "generated") return unavailable;
+            return { mode: "generated", feature: "admin", analysis: result.analysis } as const;
+        }
         const result = request.feature === "adviser"
             ? await createGroqResearchPilotTransport(fetch)({ submissionId: request.submissionId,
                 fixtureId: "bundled-fictional-v1", task: "writing", questionId: request.questionId }, key.data)
@@ -104,7 +113,8 @@ export async function getResearchChatAvailability(input: unknown) {
         if (!configurationSchema.safeParse({ token: process.env.GROQ_API_KEY }).success || !process.env.JWT_SECRET ||
             JSON.stringify(config) !== JSON.stringify(getDeveloperEvaluationConfiguration()) ||
             JSON.stringify(initial) !== JSON.stringify(await authorize(request, config))) return { available: false } as const;
-        return { available: true, accountId: initial.userId, budget, expiresAt: config.approval.expiresAt } as const;
+        return { available: true, accountId: initial.userId, budget, expiresAt: config.approval.expiresAt,
+            inputMode: config.approval.conversation.scope === "operator-reviewed-synthetic-flexible-v1" ? "flexible-synthetic" : "reviewed-pairs" } as const;
     } catch { return { available: false } as const; }
 }
 
@@ -122,10 +132,14 @@ export async function runResearchChat(input: unknown) {
         const actor = await authorize(scope, config);
         if (!actor) return chatUnavailable;
         const binding = JSON.stringify({ actor, scope, config });
-        const approved = (question: string, excerpt: string) => config.approval.conversation!.inputDigests.includes(researchChatInputDigest(question, excerpt));
-        if (!approved(request.question, request.excerpt) || request.history.some(turn =>
+        const conversation = config.approval.conversation;
+        const flexible = conversation.scope === "operator-reviewed-synthetic-flexible-v1";
+        const approved = (question: string, excerpt: string) => flexible ? permitsNonPersonalSyntheticText(question, excerpt)
+            : conversation.scope === "operator-reviewed-synthetic-chat-v1" && conversation.inputDigests.includes(researchChatInputDigest(question, excerpt));
+        if (flexible && !request.syntheticContentConfirmed || !approved(request.question, request.excerpt) || request.history.some(turn =>
             !approved(turn.question, turn.excerpt) || !verifyResearchChatExchange(turn, binding))) return {
-            success: false, mode: "privacy", message: "This synthetic Preview window permits only operator-reviewed question/excerpt pairs and verified temporary history. This text is not approved. Real or unreviewed content requires separate institutional privacy approval.",
+            success: false, mode: "privacy", message: flexible ? "Confirm fictional, non-personal research content only. Remove identities, contact details and links. Institutional manuscripts remain unavailable."
+                : "This synthetic Preview window permits only operator-reviewed question/excerpt pairs and verified temporary history. This text is not approved. Real or unreviewed content requires separate institutional privacy approval.",
         } as const;
         const unchanged = async () => JSON.stringify(config) === JSON.stringify(getDeveloperEvaluationConfiguration()) &&
             JSON.stringify(actor) === JSON.stringify(await authorize(scope, config)) &&

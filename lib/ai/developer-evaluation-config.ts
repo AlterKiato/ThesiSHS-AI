@@ -1,23 +1,30 @@
 import "server-only";
 import { z } from "zod";
+import { FLEXIBLE_SYNTHETIC_SUBMISSION_IDS } from "./synthetic-input";
 const branchHost = "thesishs-ai-git-feature-development-thesi-shs-ai.vercel.app";
 
 // Trusted operator certification of the CSV accounts, never a client assertion or
 // institutional eligibility record. Chat additionally requires reviewed input digests.
 const demoApprovalSchema = z.strictObject({
     adultSyntheticAccountsConfirmed: z.literal(true),
-    conversation: z.strictObject({
+    conversation: z.discriminatedUnion("scope", [z.strictObject({
         scope: z.literal("operator-reviewed-synthetic-chat-v1"),
         privacyReviewRef: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
         inputDigests: z.array(z.string().regex(/^[a-f0-9]{64}$/)).min(1).max(32)
             .refine(digests => new Set(digests).size === digests.length),
-    }).optional(),
+    }), z.strictObject({
+        scope: z.literal("operator-reviewed-synthetic-flexible-v1"),
+        privacyReviewRef: z.string().regex(/^[A-Za-z0-9_-]{1,80}$/),
+        syntheticRecordsVerified: z.literal(true),
+        inputPolicy: z.literal("fictional-nonpersonal-research-only"),
+    })]).optional(),
     startsAt: z.iso.datetime(), expiresAt: z.iso.datetime(),
     syntheticSubmissionIds: z.array(z.number().int().positive().max(2147483647)).min(1).max(64)
         .refine(ids => new Set(ids).size === ids.length),
 }).refine(value => {
     const duration = Date.parse(value.expiresAt) - Date.parse(value.startsAt);
-    return duration > 0 && duration <= 86400000;
+    return duration > 0 && duration <= 86400000 && (value.conversation?.scope !== "operator-reviewed-synthetic-flexible-v1" ||
+        value.syntheticSubmissionIds.every(id => FLEXIBLE_SYNTHETIC_SUBMISSION_IDS.includes(id)));
 });
 
 // Distinct synthetic demonstration; institutional consent/eligibility are never satisfied here.

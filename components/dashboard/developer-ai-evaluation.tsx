@@ -63,6 +63,8 @@ export default function DeveloperAIEvaluation(props: Props) {
 
     if (disabled || !availability.available) return null;
     const budget = availability.budget, blocked = pending || !budget || budget.remaining === 0 || budget.busy || budget.waitSeconds > 0;
+    const analysis = result?.mode === "generated" && "analysis" in result ? result.analysis : undefined;
+    const legacyOutput = result?.mode === "generated" && "output" in result ? result.output : undefined;
     return <details>
         <summary>AI Evaluation — Synthetic Data</summary>
         <p>Synthetic data only, sent to external provider Groq. AI explanations may be inaccurate. Do not base academic or administrative decisions solely on this output. Separate from Demo/static guidance and the institutional Live pilot.</p>
@@ -85,13 +87,17 @@ export default function DeveloperAIEvaluation(props: Props) {
         <div role="status" aria-live="polite" aria-busy={pending}>
             {pending ? <p>Waiting for Groq…</p> : result?.mode === "generated" ? <>
                 <p>Groq-generated AI evaluation — synthetic data. This is not Demo output.</p>
-                {result.feature === "adviser" ? <dl>{[["Observation", result.answer.observation], ["Explanation", result.answer.explanation],
+                {analysis ? <>
+                    {([["observations", "Key observations"], ["attention", "Areas requiring attention"], ["actions", "Suggested administrative actions"], ["limitations", "Data limitations"]] as const).map(([key, title]) =>
+                        <section key={key}><h4>{title}</h4><ul>{analysis[key].map((item, index) => <li key={index}>{item.text}</li>)}</ul></section>)}
+                    <p>Fictional count bands only. Suggestions require human review and make no academic decisions.</p>
+                </> : result.feature === "adviser" ? <dl>{[["Observation", result.answer.observation], ["Explanation", result.answer.explanation],
                     ["Suggested improvement", result.answer.suggestion], ["Limitation", result.answer.limitation]].map(([label, text]) =>
-                    <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl> : <>
-                    <p>{result.output.overview}</p><ul>{result.output.explanations.map(item =>
+                    <div key={label}><dt>{label}</dt><dd>{text}</dd></div>)}</dl> : legacyOutput ? <>
+                    <p>{legacyOutput.overview}</p><ul>{legacyOutput.explanations.map(item =>
                         <li key={item.metricId}><strong>{labels[item.metricId]} ({item.band}):</strong> {item.text}</li>)}</ul>
                     <p>Canonical bands are server-owned. Coarse counts do not establish trends or justify decisions.</p>
-                </>}
+                </> : null}
             </> : result && <p>{result.message}</p>}
         </div>
     </details>;
